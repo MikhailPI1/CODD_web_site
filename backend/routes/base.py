@@ -6,6 +6,7 @@ from logger_middleware import LoggerMiddleware
 from backend import __version__
 from backend.routes.auth import auth
 from backend.routes.document import document
+from backend.routes.admin_document import admin_document
 from backend.settings import Settings, get_settings
 
 
@@ -35,6 +36,7 @@ app.add_middleware(
 
 app.include_router(document)
 app.include_router(auth)
+app.include_router(admin_document)
 
 if __version__ != 'dev':
     app.add_middleware(LoggerMiddleware, service_id=settings.SERVICE_ID)

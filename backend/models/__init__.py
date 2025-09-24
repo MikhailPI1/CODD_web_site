@@ -1,5 +1,6 @@
 from .base import Base, BaseDbModel
 from .db import *
+from .template import *
 
 
 __all__ = [
@@ -16,4 +17,6 @@ __all__ = [
     "Sections",
     "AdminDocument",
     "EditorDocument",
+    "Template",
+    "TemplateService",
 ]

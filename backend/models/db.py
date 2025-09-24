@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 
 from sqlalchemy import JSON, Boolean, Date, DateTime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseDbModel
@@ -43,8 +43,8 @@ class FinesData(BaseDbModel):
 
     violations_count: Mapped[int] = mapped_column(Integer, nullable=False)
     decrees_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    fines_imposed: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False)
-    fines_collected: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False)
+    fines_imposed: Mapped[float] = mapped_column(Integer, nullable=False)
+    fines_collected: Mapped[float] = mapped_column(Integer, nullable=False)
 
 
 class EvacuationRoute(BaseDbModel):
@@ -71,7 +71,7 @@ class Evacuations(BaseDbModel):
     evacuators_count: Mapped[int] = mapped_column(Integer, nullable=False)
     call_count: Mapped[int] = mapped_column(Integer, nullable=False)
     evacuations_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    collected_sum: Mapped[float] = mapped_column(Numeric(15, 2), nullable=False)
+    collected_sum: Mapped[float] = mapped_column(Integer, nullable=False)
 
     route: Mapped[EvacuationRoute] = relationship("EvacuationRoute", back_populates="evacuations")
 
