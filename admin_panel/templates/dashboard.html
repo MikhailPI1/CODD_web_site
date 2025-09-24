@@ -3,171 +3,77 @@
 {% block title %}Дашборд - DocManager{% endblock %}
 
 {% block content %}
-<div class="fade-in">
-    <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 mb-0">
-            <i class="fas fa-tachometer-alt me-2"></i>Дашборд
-        </h1>
-        <div class="d-flex gap-2">
-            <button class="btn btn-outline-secondary" id="themeToggle">
-                <i class="fas fa-moon"></i>
-            </button>
-            <span class="badge bg-primary fs-6">{{ user_role|upper }}</span>
+<div class="row mb-4">
+    <div class="col">
+        <h2><i class="fas fa-tachometer-alt me-2"></i>Дашборд</h2>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <i class="fas fa-file stat-icon"></i>
+            <h4 class="stat-number">{{ stats.total_documents }}</h4>
+            <p class="mb-0">Всего документов</p>
         </div>
     </div>
-
-    <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card bg-primary">
-                <i class="fas fa-file stat-icon"></i>
-                <h3 class="stat-number">{{ stats.total_documents }}</h3>
-                <p class="mb-0">Всего документов</p>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card bg-success">
-                <i class="fas fa-database stat-icon"></i>
-                <h3 class="stat-number">{{ "%.1f"|format(stats.total_size_mb) }}</h3>
-                <p class="mb-0">Общий размер (MB)</p>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card bg-warning">
-                <i class="fas fa-user stat-icon"></i>
-                <h3 class="stat-number">{{ user_role|upper }}</h3>
-                <p class="mb-0">Ваша роль</p>
-            </div>
-        </div>
-        <div class="col-xl-3 col-md-6">
-            <div class="stat-card bg-info">
-                <i class="fas fa-chart-line stat-icon"></i>
-                <h3 class="stat-number">{{ documents|length }}</h3>
-                <p class="mb-0">Недавние загрузки</p>
-            </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <i class="fas fa-database stat-icon"></i>
+            <h4 class="stat-number">{{ "%.1f"|format(stats.total_size_mb) }}</h4>
+            <p class="mb-0">Размер (MB)</p>
         </div>
     </div>
-
-    <!-- Charts and Recent Documents -->
-    <div class="row">
-        <!-- Statistics Chart -->
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header">
-                    <h5 class="card-title mb-0"><i class="fas fa-chart-pie me-2"></i>Статистика документов</h5>
-                </div>
-                <div class="card-body">
-                    <canvas id="statsChart" height="250"></canvas>
-                </div>
-            </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <i class="fas fa-user stat-icon"></i>
+            <h4 class="stat-number">{{ user_role|upper }}</h4>
+            <p class="mb-0">Ваша роль</p>
         </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stat-card">
+            <i class="fas fa-clock stat-icon"></i>
+            <h4 class="stat-number">{{ documents|length }}</h4>
+            <p class="mb-0">Недавние</p>
+        </div>
+    </div>
+</div>
 
-        <!-- Recent Documents -->
-        <div class="col-lg-6 mb-4">
-            <div class="card h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0"><i class="fas fa-clock me-2"></i>Последние документы</h5>
-                    <a href="{{ url_for('documents_management') }}" class="btn btn-sm btn-outline-light">
-                        Все документы
-                    </a>
-                </div>
-                <div class="card-body">
-                    {% if documents %}
-                    <div class="list-group list-group-flush">
-                        {% for doc in documents %}
-                        <div class="list-group-item bg-transparent border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="mb-1">{{ doc.original_filename }}</h6>
-                                    <small class="text-muted">
-                                        {{ (doc.file_size / 1024)|round(1) }} KB • 
-                                        {{ doc.uploaded_at[:16] if doc.uploaded_at else 'Неизвестно' }}
-                                    </small>
-                                </div>
-                                <div class="btn-group">
-                                    <button class="btn btn-sm btn-outline-primary" 
-                                            data-bs-toggle="modal" 
-                                            data-bs-target="#previewModal"
-                                            data-document-id="{{ doc.id }}"
-                                            data-document-name="{{ doc.original_filename }}">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
+<!-- Recent Documents -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Последние документы</h5>
+    </div>
+    <div class="card-body">
+        {% if documents %}
+            <div class="list-group">
+                {% for doc in documents %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ doc.original_filename }}</strong>
+                            <br>
+                            <small class="text-muted">
+                                {{ (doc.file_size / 1024)|round(1) }} KB • 
+                                {{ doc.uploaded_at[:16] if doc.uploaded_at else 'Неизвестно' }}
+                            </small>
                         </div>
-                        {% endfor %}
+                        <a href="{{ url_for('download_document', document_id=doc.id) }}" 
+                           class="btn btn-sm btn-success">
+                            <i class="fas fa-download"></i>
+                        </a>
                     </div>
-                    {% else %}
-                    <div class="text-center py-4">
-                        <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">Нет недавних документов</p>
-                    </div>
-                    {% endif %}
                 </div>
+                {% endfor %}
             </div>
-        </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0"><i class="fas fa-bolt me-2"></i>Быстрые действия</h5>
-                </div>
-                <div class="card-body">
-                    <div class="d-flex gap-3 flex-wrap">
-                        <a href="{{ url_for('documents_management') }}" class="btn btn-primary">
-                            <i class="fas fa-upload me-2"></i>Загрузить документ
-                        </a>
-                        <a href="{{ url_for('documents_management') }}" class="btn btn-outline-primary">
-                            <i class="fas fa-search me-2"></i>Поиск документов
-                        </a>
-                        {% if user_role == 'admin' %}
-                        <a href="#" class="btn btn-outline-success">
-                            <i class="fas fa-users me-2"></i>Управление пользователями
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Нет документов</p>
             </div>
-        </div>
+        {% endif %}
     </div>
 </div>
-
-<!-- Preview Modal -->
-<div class="modal fade" id="previewModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Просмотр документа</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <!-- Content will be loaded dynamically -->
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Update real-time stats every 30 seconds
-    setInterval(() => {
-        fetch('/api/documents/stats')
-            .then(response => response.json())
-            .then(data => {
-                if (!data.error) {
-                    // Update stats cards dynamically
-                    document.querySelectorAll('.stat-number')[0].textContent = data.total;
-                    document.querySelectorAll('.stat-number')[1].textContent = Math.round(data.total_size / (1024*1024));
-                    document.querySelectorAll('.stat-number')[3].textContent = data.recent_uploads;
-                }
-            });
-    }, 30000);
-});
-</script>
 {% endblock %}
