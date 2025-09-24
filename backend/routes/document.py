@@ -1,16 +1,15 @@
+import datetime
 import os
 import uuid
-import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi_sqlalchemy import db
-from sqlalchemy.orm import Session
 
-from backend.exceptions import AlreadyExists, ErrorTypeFormat, ForbiddenAction, ObjectNotFound, UpdateError
+from backend.exceptions import ErrorTypeFormat, LowToleranceLevel, ObjectNotFound, UserNotHaveDocument
 from backend.models.db import AdminDocument, AdminFileType, Document, EditorDocument, FileType
-from backend.schemas.models import DocumentResponse, UserResponse, ListDocumentResponse
 from backend.schemas.base import StatusResponseModel
+from backend.schemas.models import DocumentResponse, FileResponse, ListDocumentResponse, UserResponse
 from backend.settings import get_settings
 from backend.utils.auth import get_current_user
 
@@ -32,7 +31,7 @@ def get_file_type(filename: str) -> FileType:
 def validate_file_type(filename: str, user_role: str) -> bool:
     """Проверяет разрешен ли тип файла для роли пользователя"""
     file_extension = filename.split('.')[-1].lower() if '.' in filename else ''
-    
+
     if user_role == "admin":
         return file_extension in settings.ALLOWED_ADMIN_FILE_TYPES
     elif user_role == "editor":
@@ -55,13 +54,13 @@ async def upload_document(
     file: UploadFile = File(...),
     description: Optional[str] = Form(None),
     current_user: UserResponse = Depends(get_current_user),
-    ) -> DocumentResponse:
+) -> DocumentResponse:
 
     if not file.filename or not validate_file_type(file.filename, current_user.role.value):
         allowed_types = get_allowed_file_types(current_user.role.value)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Недопустимый тип файла. Разрешены: {', '.join(allowed_types)}"
+            detail=f"Недопустимый тип файла. Разрешены: {', '.join(allowed_types)}",
         )
 
     contents = await file.read()
@@ -91,7 +90,7 @@ async def upload_document(
             uploaded_by_id=current_user.id,
             path=file_path,
             description=description,
-            uploaded_at=datetime.datetime.now()
+            uploaded_at=datetime.datetime.now(),
         )
 
         db.session.add(document)
@@ -100,21 +99,17 @@ async def upload_document(
 
         if current_user.role.value == "admin":
             admin_doc = AdminDocument.create(
-                session=db.session, 
-                id=document.id, 
-                file_type=AdminFileType(file.filename.split('.')[-1].lower())
+                session=db.session, id=document.id, file_type=AdminFileType(file.filename.split('.')[-1].lower())
             )
             db.session.add(admin_doc)
         else:
             editor_doc = EditorDocument.create(
-                session=db.session, 
-                id=document.id, 
-                file_type=FileType(file.filename.split('.')[-1].lower())
+                session=db.session, id=document.id, file_type=FileType(file.filename.split('.')[-1].lower())
             )
             db.session.add(editor_doc)
 
         db.session.commit()
-
+        db.session.refresh(document)
         return DocumentResponse.model_validate(document.__dict__)
 
     except Exception as e:
@@ -122,13 +117,12 @@ async def upload_document(
             os.remove(file_path)
         db.session.rollback()
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
-            detail=f"Ошибка при сохранении документа: {str(e)}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Ошибка при сохранении документа: {str(e)}"
         )
 
 
 @document.get("/", response_model=ListDocumentResponse)
-async def get_user_documents(current_user: UserResponse = Depends(get_current_user)):
+async def get_my_documents(current_user: UserResponse = Depends(get_current_user)):
     """Получить все документы пользователя"""
     documents = (
         db.session.query(Document)
@@ -142,7 +136,7 @@ async def get_user_documents(current_user: UserResponse = Depends(get_current_us
 
 
 @document.get("/{document_id}", response_model=DocumentResponse)
-async def get_document(document_id: int, current_user: UserResponse = Depends(get_current_user)) -> DocumentResponse:
+async def get_document_id(document_id: int, current_user: UserResponse = Depends(get_current_user)) -> DocumentResponse:
     """Получить конкретный документ"""
     document = (
         db.session.query(Document)
@@ -154,6 +148,20 @@ async def get_document(document_id: int, current_user: UserResponse = Depends(ge
         raise ObjectNotFound(Document, document_id)
 
     return DocumentResponse.model_validate(document)
+
+
+@document.get("/all/{user_id}", response_model=ListDocumentResponse)
+async def get_documents_user_id(
+    user_id: int, current_user: UserResponse = Depends(get_current_user)
+) -> ListDocumentResponse:
+    """Получить конкретный документ"""
+    documents = db.session.query(Document).filter(Document.uploaded_by_id == user_id).all()
+
+    if not document:
+        raise UserNotHaveDocument(user_id)
+
+    documents_list = [DocumentResponse.model_validate(doc) for doc in documents]
+    return ListDocumentResponse(documents=documents_list)
 
 
 @document.delete("/{document_id}")
@@ -184,7 +192,6 @@ async def delete_document(document_id: int, current_user: UserResponse = Depends
         db.session.commit()
 
         return StatusResponseModel(status="Success", message="Document has been deleted", ru="Документ удален.")
-    
 
     except Exception as e:
         db.session.rollback()
@@ -193,12 +200,33 @@ async def delete_document(document_id: int, current_user: UserResponse = Depends
         )
 
 
-@document.get("/admin/all")
-async def get_all_documents(current_user: UserResponse = Depends(get_current_user)):
+@document.get("/admin/all", response_model=ListDocumentResponse)
+async def get_all_documents(current_user: UserResponse = Depends(get_current_user)) -> ListDocumentResponse:
     """Получить все документы (только для админов)"""
-    if current_user.role != "admin":
-        raise ForbiddenAction(Document)
+    if current_user.role.value != "admin":
+        raise LowToleranceLevel()
 
     documents = db.session.query(Document).order_by(Document.uploaded_at.desc()).all()
 
-    return documents
+    return ListDocumentResponse.model_validate(documents)
+
+
+@document.get("/download/{document_id}")
+async def download_document(document_id: int, current_user: UserResponse = Depends(get_current_user)):
+    """Скачать документ - ручка для админ-панели"""
+    document = (
+        db.session.query(Document)
+        .filter(Document.id == document_id, Document.uploaded_by_id == current_user.id)
+        .first()
+    )
+
+    if not document and current_user.role.value == "admin":
+        document = db.session.query(Document).filter(Document.id == document_id).first()
+
+    if not document:
+        raise ObjectNotFound(Document, document_id)
+
+    if not os.path.exists(document.path):
+        raise HTTPException(status_code=404, detail="Файл не найден")
+
+    return FileResponse(path=document.path, filename=document.original_filename, media_type='application/octet-stream')

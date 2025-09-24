@@ -91,3 +91,21 @@ class UserIsNotActive(ApiError):
             f"User {type} is not active.",
             f"Пользователь {type} отключен.",
         )
+
+
+class UserNotHaveDocument(ApiError):
+    def __init__(self, type: int):
+        super().__init__(
+            f"User {type} have't documents.",
+            f"Пользователь {type} добавлял документов.",
+        )
+
+
+class LowToleranceLevel(ApiError):
+    def __init__(
+        self,
+    ):
+        super().__init__(
+            f"You have insufficient security level.",
+            f"У вас недостаточный уровень допуска.",
+        )

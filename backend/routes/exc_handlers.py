@@ -1,7 +1,17 @@
 import starlette.requests
 from starlette.responses import JSONResponse
 
-from backend.exceptions import AlreadyExists, ErrorTypeFormat, LoginAlreadyExist, ObjectNotFound, TypeErrorCSV, WrongLoginOrPassword, UserIsNotActive
+from backend.exceptions import (
+    AlreadyExists,
+    ErrorTypeFormat,
+    LoginAlreadyExist,
+    LowToleranceLevel,
+    ObjectNotFound,
+    TypeErrorCSV,
+    UserIsNotActive,
+    UserNotHaveDocument,
+    WrongLoginOrPassword,
+)
 from backend.schemas.base import StatusResponseModel
 
 from .base import app
@@ -38,7 +48,7 @@ async def error_type_format(req: starlette.requests.Request, exc: ErrorTypeForma
 @app.exception_handler(LoginAlreadyExist)
 async def login_already_exist(req: starlette.requests.Request, exc: LoginAlreadyExist):
     return JSONResponse(
-        content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=400
+        content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=409
     )
 
 
@@ -52,5 +62,19 @@ async def wrong_login_or_password(req: starlette.requests.Request, exc: WrongLog
 @app.exception_handler(UserIsNotActive)
 async def user_is_not_active(req: starlette.requests.Request, exc: UserIsNotActive):
     return JSONResponse(
+        content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=409
+    )
+
+
+@app.exception_handler(UserNotHaveDocument)
+async def user_have_not_document(req: starlette.requests.Request, exc: UserNotHaveDocument):
+    return JSONResponse(
         content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=400
+    )
+
+
+@app.exception_handler(LowToleranceLevel)
+async def low_tolerance_level(req: starlette.requests.Request, exc: LowToleranceLevel):
+    return JSONResponse(
+        content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=403
     )

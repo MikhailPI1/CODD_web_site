@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в систему - DocManager{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="login-card card fade-in">
+                    <div class="card-body p-5">
+                        <!-- Header -->
+                        <div class="text-center mb-4">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                            <h2 class="h4 font-weight-bold">DocManager</h2>
+                            <p class="text-muted">Система управления документами</p>
+                        </div>
+
+                        <!-- Login Form -->
+                        <form method="POST" action="{{ url_for('login') }}">
+                            {{ form.hidden_tag() }}
+                            
+                            <div class="mb-3">
+                                <label for="username" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Имя пользователя
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary">
+                                        <i class="fas fa-user text-muted"></i>
+                                    </span>
+                                    {{ form.username(class="form-control bg-dark border-secondary text-light", 
+                                                   placeholder="Введите имя пользователя", 
+                                                   required=true) }}
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="password" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Пароль
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary">
+                                        <i class="fas fa-lock text-muted"></i>
+                                    </span>
+                                    {{ form.password(class="form-control bg-dark border-secondary text-light", 
+                                                   placeholder="Введите пароль", 
+                                                   required=true, 
+                                                   type="password") }}
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-sign-in-alt me-2"></i>Войти в систему
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Demo Credentials -->
+                        <div class="mt-4 p-3 bg-dark rounded">
+                            <h6 class="text-warning mb-2">
+                                <i class="fas fa-info-circle me-1"></i>Тестовые доступы:
+                            </h6>
+                            <div class="small">
+                                <div><strong>Админ:</strong> admin / admin123</div>
+                                <div><strong>Пользователь:</strong> user / user123</div>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="text-center mt-4">
+                            <small class="text-muted">
+                                &copy; 2024 Document Management System v1.0.0
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.login-container {
+    min-height: 100vh;
+    background: var(--dark-gradient);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+}
+
+.login-card {
+    background: rgba(45, 55, 72, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    animation: slideUp 0.8s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(50px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.form-control:focus {
+    background-color: #2d3748;
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    color: #fff;
+}
+
+.input-group-text {
+    border-right: none;
+}
+
+.form-control {
+    border-left: none;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add floating animation to icon
+    const icon = document.querySelector('.fa-cloud-upload-alt');
+    if (icon) {
+        setInterval(() => {
+            icon.style.transform = 'translateY(-5px)';
+            setTimeout(() => {
+                icon.style.transform = 'translateY(0px)';
+            }, 1000);
+        }, 2000);
+    }
+
+    // Form validation enhancement
+    const form = document.querySelector('form');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    form.addEventListener('submit', function(e) {
+        const originalHtml = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="loading"></span> Вход в систему...';
+        submitBtn.disabled = true;
+        
+        // Re-enable after 5 seconds if still processing
+        setTimeout(() => {
+            if (submitBtn.disabled) {
+                submitBtn.innerHTML = originalHtml;
+                submitBtn.disabled = false;
+            }
+        }, 5000);
+    });
+});
+</script>
+{% endblock %}

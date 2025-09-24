@@ -27,14 +27,19 @@ def get_password_hash(password: str):
     return print(pwd_context.hash(password))
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
-    """Создает JWT токен"""
+def create_access_token(data: dict):
+    """Создание JWT токена с ролью пользователя"""
     to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
+
+    user_id = data.get("sub")
+    if user_id:
+        user = db.session.query(User).filter(User.id == int(user_id)).first()
+        if user:
+            to_encode["role"] = user.role.value
+
+    expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire, "type": "access"})
+
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
@@ -122,8 +127,7 @@ def get_current_admin_user(current_user: User = Depends(get_current_user)):
     """Проверяет, что пользователь - администратор"""
     if current_user.role.value != "admin":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, 
-            detail="Недостаточно прав. Требуется роль администратора"
+            status_code=status.HTTP_403_FORBIDDEN, detail="Недостаточно прав. Требуется роль администратора"
         )
     return current_user
 

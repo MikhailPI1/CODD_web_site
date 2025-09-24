@@ -1,16 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi_sqlalchemy import db
 
-from backend.exceptions import LoginAlreadyExist, WrongLoginOrPassword, UserIsNotActive
+from backend.exceptions import LoginAlreadyExist, UserIsNotActive, WrongLoginOrPassword
 from backend.models import User
 from backend.schemas.models import Token, UserCreate, UserLogin, UserResponse
 from backend.utils.auth import (
     authenticate_user,
     create_access_token,
     create_refresh_token,
+    get_current_admin_user,
     get_password_hash,
-    verify_password,
-    get_current_admin_user
 )
 
 
@@ -18,9 +17,7 @@ auth = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 @auth.post("/register", response_model=UserResponse)
-async def register(user_data: UserCreate,
-                   current_admin: User = Depends(get_current_admin_user)
-                   ) -> UserResponse:
+async def register(user_data: UserCreate, current_admin: User = Depends(get_current_admin_user)) -> UserResponse:
     existing_user = db.session.query(User).filter(User.user_login == user_data.user_login).first()
 
     if existing_user:
@@ -34,7 +31,6 @@ async def register(user_data: UserCreate,
         password_hashed=hashed_password,
         role=user_data.role,
         is_active=True,
-        
     )
 
     db.session.add(user)

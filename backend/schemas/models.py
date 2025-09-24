@@ -1,8 +1,7 @@
 from datetime import date, datetime
-from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, validator
 
 from backend.models.db import AdminFileType, FileType, Role
 
@@ -25,7 +24,7 @@ class UserCreate(BaseModel):
         if len(v) < 8:
             raise ValueError('Password must be at least 8 characters long')
         return v
-    
+
     @validator('role', pre=True)
     def validate_role(cls, v):
         if isinstance(v, str):
@@ -71,10 +70,13 @@ class DocumentResponse(BaseModel):
     path: str
     description: Optional[str] = None
 
+    class Config:
+        from_attributes = True
+
 
 class ListDocumentResponse(BaseModel):
     documents: List[DocumentResponse]
-    
+
 
 class EditorDocumentResponse(DocumentResponse):
     file_type: FileType
@@ -167,3 +169,9 @@ class Token(BaseModel):
 
 class TokenData(BaseModel):
     user_id: Optional[int]
+
+
+class FileResponse(BaseModel):
+    path: str
+    filename: str
+    media_type: str

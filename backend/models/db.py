@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 import datetime
-import uuid
 from enum import Enum
 from typing import Any, Dict, List
 
-from sqlalchemy import ARRAY, JSON, UUID, Boolean, Date, DateTime
+from sqlalchemy import JSON, Boolean, Date, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship

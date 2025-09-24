@@ -13,10 +13,10 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-here")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     UPLOAD_DIR: str = "backend/static/documents"
-    ALLOWED_EDITOR_FILE_TYPES: list[str]  = ['pdf', 'doc', 'docx']
+    ALLOWED_EDITOR_FILE_TYPES: list[str] = ['pdf', 'doc', 'docx']
     ALLOWED_ADMIN_FILE_TYPES: list[str] = ['pdf', 'doc', 'docx', 'csv', 'xlsx', 'xls']
     MAX_FILE_SIZE: int = 50 * 1024 * 1024
 

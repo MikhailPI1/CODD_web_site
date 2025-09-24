@@ -3,9 +3,7 @@ import tempfile
 from typing import List, Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
-from fastapi_sqlalchemy import db
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
 from backend.schemas.models import *
 
