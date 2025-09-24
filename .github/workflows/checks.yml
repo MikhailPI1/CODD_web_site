@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 name: Python tests
 
 on:
@@ -10,6 +11,28 @@ jobs:
     services:
       postgres:
         image: postgres:15
+=======
+name: Test packages
+
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+
+jobs:
+  unittest-backend:
+    name: Unit tests (backend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./backend
+    services:
+      postgres:
+        image: postgres:15-alpine
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         options: >-
@@ -23,7 +46,11 @@ jobs:
         uses: actions/checkout@v4
       - uses: actions/setup-python@v4
         with:
+<<<<<<< HEAD
           python-version: "3.11"
+=======
+          python-version: '3.11'
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
       - name: Install dependencies
         run: |
           python -m ensurepip
@@ -34,14 +61,22 @@ jobs:
           DB_DSN=postgresql://postgres@localhost:5432/postgres alembic upgrade head
       - name: Build coverage file
         run: |
+<<<<<<< HEAD
           DB_DSN=postgresql://postgres@localhost:5432/postgres pytest --junitxml=pytest.xml --cov-report=term-missing:skip-covered --cov={{cookiecutter.module_name}} tests/ | tee pytest-coverage.txt
           exit ${PIPESTATUS[0]}
+=======
+          DB_DSN=postgresql://postgres@localhost:5432/postgres pytest --junitxml=pytest.xml --cov-report=term-missing:skip-covered --cov=my_app_api tests/ | tee pytest-coverage.txt
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
       - name: Print report
         if: always()
         run: |
           cat pytest-coverage.txt
       - name: Pytest coverage comment
         uses: MishaKav/pytest-coverage-comment@main
+<<<<<<< HEAD
+=======
+        if: github.event_name == 'pull_request'
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
         with:
           pytest-coverage-path: ./pytest-coverage.txt
           title: Coverage Report
@@ -54,6 +89,7 @@ jobs:
           remove-link-from-badge: false
           junitxml-path: ./pytest.xml
           junitxml-title: Summary
+<<<<<<< HEAD
       - name: Fail on pytest errors
         if: steps.pytest.outcome == 'failure'
         run: exit 1
@@ -62,6 +98,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+=======
+
+
+  linting-backend:
+    name: Style tests (backend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
       - uses: actions/setup-python@v2
         with:
           python-version: 3.11
@@ -70,8 +120,34 @@ jobs:
           requirementsFiles: "requirements.txt requirements.dev.txt"
       - uses: psf/black@stable
       - name: Comment if linting failed
+<<<<<<< HEAD
         if: failure()
+=======
+        if: failure() && github.event_name == 'pull_request'
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
         uses: thollander/actions-comment-pull-request@v2
         with:
           message: |
             :poop: Code linting failed, use `black` and `isort` to fix it.
+<<<<<<< HEAD
+=======
+
+
+  linting-frontend:
+    name: Style tests (frontend)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ./frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - name: Install
+        run: npm ci
+      - name: Check
+        run: npm run check
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b

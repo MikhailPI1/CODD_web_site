@@ -1,7 +1,18 @@
+<<<<<<< HEAD
+=======
+# Text backup files
+*.bak
+
+# Database
+*.sqlite3
+*.db
+
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
+<<<<<<< HEAD
 
 # C extensions
 *.so
@@ -127,3 +138,21 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+=======
+tests/.cache/
+
+# virtualenv
+venv/
+static/**
+
+# PyCharm
+.idea
+
+# dotenv
+.env
+
+# CI/CD
+.venv/
+.wheels/
+.core
+>>>>>>> 7caee3ad6977e3682a01328d35714906a635591b
