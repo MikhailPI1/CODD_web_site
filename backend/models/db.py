@@ -96,22 +96,3 @@ class Posts(BaseDbModel):
 
     uploaded_by: Mapped[User] = relationship("User", back_populates="posts")
     section: Mapped[Sections] = relationship("Sections", back_populates="posts")
-
-class StatsDBRegistry(BaseDbModel):
-    __tablename__ = "stats_db_registry"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    db_name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-
-    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
-
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
-    created_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
-    created_by: Mapped["User"] = relationship("User", foreign_keys=[created_by_id])
-
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
-    updated_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=True)
-    updated_by: Mapped["User"] = relationship("User", foreign_keys=[updated_by_id])
-
-    is_public: Mapped[bool] = mapped_column(Boolean, default=False)
-

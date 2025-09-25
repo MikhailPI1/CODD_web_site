@@ -2,12 +2,15 @@ import os
 import uuid
 from typing import Optional
 
+import datetime
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, Query
 from fastapi_sqlalchemy import db
-from sqlalchemy import inspect, text, table, literal_column
+from sqlalchemy import inspect
 
-from backend.models.template import Template
-from backend.models.template.initialization import process_uploaded_file
+from backend.models.template.template_models import Template
+from backend.models.db import StatsDBRegistry
+from backend.models.stats_db.stats_db_models import StatsDBService
 from backend.schemas.base import StatusResponseModel
 from backend.schemas.models import UserResponse
 from backend.utils.auth import get_current_user
@@ -15,8 +18,6 @@ from backend.settings import get_settings
 
 
 settings = get_settings()
-
-
 admin_document = APIRouter(prefix="/admin/data", tags=["admin-data"])
 
 
@@ -24,42 +25,54 @@ admin_document = APIRouter(prefix="/admin/data", tags=["admin-data"])
 async def process_data_file(
     file: UploadFile = File(..., description="CSV или XLSX файл для обработки"),
     table_name: Optional[str] = Form(None, description="Кастомное название таблицы"),
+    display_name: Optional[str] = Form(None, description="Отображаемое название"),
+    description: Optional[str] = Form(None, description="Описание данных"),
+    is_public: bool = Form(False, description="Публичный доступ"),
+    check_duplicates: bool = Form(True, description="Проверять дубликаты"),
     current_user: UserResponse = Depends(get_current_user),
 ) -> StatusResponseModel:
-    """
-    Загрузка и обработка CSV/XLSX файлов (только для админов)
-    """
+    """Загрузка и обработка CSV/XLSX файлов (только для админов)"""
+    
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен. Требуются права администратора")
-
-    if file.filename.lower().endswith(('.csv', '.xlsx', '.xls')):
+    
+    # Проверка типа файла
+    if not file.filename or not file.filename.lower().endswith(('.csv', '.xlsx', '.xls')):
         raise HTTPException(status_code=400, detail="Недопустимый тип файла. Разрешены: CSV, XLSX, XLS")
-
+    
+    # Сохранение файла
     upload_dir = os.path.join(settings.UPLOAD_DIR, "admin_data")
     os.makedirs(upload_dir, exist_ok=True)
-
+    
     file_extension = os.path.splitext(file.filename)[1]
     unique_filename = f"{uuid.uuid4()}{file_extension}"
     file_path = os.path.join(upload_dir, unique_filename)
-
+    
     # Сохраняем файл
     contents = await file.read()
     with open(file_path, "wb") as f:
         f.write(contents)
-
+    
     try:
-        # Обрабатываем файл через существующую логику
-        template, model_class = process_uploaded_file(file_path=file_path, session=db.session, custom_name=table_name)
-
-        # Получаем количество загруженных записей
-        record_count = db.session.query(model_class).count()
-
+        # Обрабатываем файл через новый сервис
+        service = StatsDBService(db.session)
+        
+        template, registry, inserted_count = service.process_file(
+            file_path=file_path,
+            created_by_id=current_user.id,
+            custom_table_name=table_name,
+            custom_display_name=display_name or file.filename,
+            is_public=is_public,
+            description=description,
+            check_duplicates=check_duplicates
+        )
+        
         return StatusResponseModel(
             status="Success",
-            message=f"Файл успешно обработан. Таблица: {template.name}. Записей: {record_count}",
-            ru=f"Файл успешно обработан. Таблица: {template.name}. Записей: {record_count}",
+            message=f"File processed successfully. Table: {registry.db_name}, Records: {inserted_count}",
+            ru=f"Файл успешно обработан. Таблица: {registry.display_name}, Записей: {inserted_count}",
         )
-
+        
     except Exception as e:
         # Удаляем временный файл в случае ошибки
         if os.path.exists(file_path):
@@ -67,100 +80,228 @@ async def process_data_file(
         raise HTTPException(status_code=500, detail=f"Ошибка при обработке файла: {str(e)}")
 
 
+@admin_document.post("/add-data/{registry_id}", response_model=StatusResponseModel)
+async def add_data_to_existing_table(
+    registry_id: int,
+    file: UploadFile = File(..., description="CSV или XLSX файл с дополнительными данными"),
+    check_duplicates: bool = Form(True, description="Проверять дубликаты"),
+    current_user: UserResponse = Depends(get_current_user),
+) -> StatusResponseModel:
+    """Добавление данных к существующей таблице"""
+    
+    if current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Доступ запрещен")
+    
+    # Проверка типа файла
+    if not file.filename or not file.filename.lower().endswith(('.csv', '.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="Недопустимый тип файла. Разрешены: CSV, XLSX, XLS")
+    
+    # Сохранение файла
+    upload_dir = os.path.join(settings.UPLOAD_DIR, "admin_data")
+    os.makedirs(upload_dir, exist_ok=True)
+    
+    file_extension = os.path.splitext(file.filename)[1]
+    unique_filename = f"{uuid.uuid4()}{file_extension}"
+    file_path = os.path.join(upload_dir, unique_filename)
+    
+    contents = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    try:
+        service = StatsDBService(db.session)
+        
+        inserted_count = service.add_data_to_existing_table(
+            registry_id=registry_id,
+            file_path=file_path,
+            updated_by_id=current_user.id,
+            check_duplicates=check_duplicates
+        )
+        
+        return StatusResponseModel(
+            status="Success",
+            message=f"Data added successfully. New records: {inserted_count}",
+            ru=f"Данные успешно добавлены. Новых записей: {inserted_count}",
+        )
+        
+    except Exception as e:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=500, detail=f"Ошибка при добавлении данных: {str(e)}")
+
+
 @admin_document.get("/templates")
 async def get_templates(current_user: UserResponse = Depends(get_current_user)):
     """Получить список всех шаблонов"""
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен")
-
+    
     templates = Template.query(session=db.session).all()
-
+    
     return {
         "templates": [
             {
                 "id": t.id,
-                "name": t.name,
+                "template_name": t.template_name,
                 "description": t.description or "",
-                "fields": t.fields,
-                "fields_order": t.fields_order,
+                "fields_db": t.fields_db,
+                "field_types": t.field_types,
+                "fields_natural": t.fields_natural,
+                "is_system": t.is_system,
             }
             for t in templates
         ]
     }
 
 
-@admin_document.get("/tables")
-async def get_processed_tables(current_user: UserResponse = Depends(get_current_user)):
-    """Получить список всех таблиц в БД"""
+@admin_document.get("/registries")
+async def get_data_registries(
+    include_private: bool = Query(True, description="Включить приватные таблицы"),
+    current_user: UserResponse = Depends(get_current_user)
+):
+    """Получить список всех таблиц данных в реестре"""
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен")
+    
+    service = StatsDBService(db.session)
+    
+    registries = service.get_available_registries(
+        user_id=current_user.id,
+        include_private=include_private
+    )
+    
+    return {"registries": registries}
 
-    inspector = inspect(db.session.get_bind())
 
-    # Получаем все таблицы, исключая системные
-    all_tables = inspector.get_table_names()
-    user_tables = [t for t in all_tables if not t.startswith('sqlite_') and t != 'alembic_version']
-
-    return {"tables": user_tables}
-
-
-@admin_document.get("/table/{table_name}/data")
-async def get_table_data(table_name: str, limit: int = 100, current_user: UserResponse = Depends(get_current_user)):
-    """Получить данные из конкретной таблицы"""
+@admin_document.get("/registry/{registry_id}/data")
+async def get_registry_data(
+    registry_id: int,
+    limit: int = Query(100, description="Количество записей"),
+    offset: int = Query(0, description="Смещение"),
+    current_user: UserResponse = Depends(get_current_user)
+):
+    """Получить данные из конкретной таблицы реестра"""
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен")
-
+    
     try:
-        inspector = inspect(db.session.get_bind())
-
-        if not inspector.has_table(table_name):
-            raise HTTPException(status_code=404, detail=f"Таблица {table_name} не найдена")
-
-        # Получаем данные из таблицы
-        result = db.session.execute(text(f"SELECT * FROM {table_name} LIMIT {limit}"))
-        columns = result.keys()
-        data = [dict(zip(columns, row)) for row in result]
-
-        # Получаем общее количество записей
-        count_result = db.session.execute(text(f"SELECT COUNT(*) FROM {table_name}"))
-        total_count = count_result.scalar()
-
-        return {"table_name": table_name, "total_records": total_count, "limit": limit, "data": data}
-
+        service = StatsDBService(db.session)
+        
+        data = service.get_table_data(
+            registry_id=registry_id,
+            limit=limit,
+            offset=offset,
+            user_id=current_user.id
+        )
+        
+        return data
+        
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Нет доступа к этим данным")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Ошибка при получении данных: {str(e)}")
 
 
-@admin_document.delete("/table/{table_name}")
-async def delete_table(table_name: str, current_user: UserResponse = Depends(get_current_user)) -> StatusResponseModel:
+@admin_document.delete("/registry/{registry_id}")
+async def delete_registry_and_data(
+    registry_id: int, 
+    current_user: UserResponse = Depends(get_current_user)
+) -> StatusResponseModel:
+    """Удалить таблицу данных и запись из реестра"""
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен")
-
+    
     try:
-        inspector = inspect(db.session.get_bind())
-
-        if not inspector.has_table(table_name):
-            raise HTTPException(status_code=404, detail=f"Таблица {table_name} не найдена")
+        service = StatsDBService(db.session)
         
-
-        table_obj = table(table_name, literal_column('*'))
+        success = service.delete_registry_and_data(
+            registry_id=registry_id,
+            user_id=current_user.id
+        )
         
-        stmt = text(f'DROP TABLE IF EXISTS "{table_name}"')
-        db.session.execute(stmt)
+        if success:
+            return StatusResponseModel(
+                status="Success",
+                message=f"Registry {registry_id} and data successfully deleted",
+                ru=f"Реестр {registry_id} и данные успешно удалены"
+            )
+        else:
+            raise HTTPException(status_code=500, detail="Ошибка при удалении данных")
+            
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Нет прав для удаления этих данных")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Ошибка при удалении: {str(e)}")
 
-        # Удаляем шаблон
-        template = db.session.query(Template).filter(Template.name == table_name).first()
-        if template:
-            db.session.delete(template)
 
+@admin_document.put("/registry/{registry_id}/visibility")
+async def toggle_registry_visibility(
+    registry_id: int,
+    is_public: bool = Form(..., description="Публичный доступ"),
+    current_user: UserResponse = Depends(get_current_user)
+) -> StatusResponseModel:
+    """Изменить видимость таблицы данных"""
+    if current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Доступ запрещен")
+    
+    try:
+        registry = StatsDBRegistry.get(registry_id, session=db.session)
+        
+        # Проверяем права (только создатель или админ)
+        if registry.created_by_id != current_user.id and current_user.role.value != "admin":
+            raise HTTPException(status_code=403, detail="Нет прав для изменения этих данных")
+        
+        registry.is_public = is_public
+        registry.updated_by_id = current_user.id
+        registry.updated_at = datetime.utcnow()
         db.session.commit()
-
+        
         return StatusResponseModel(
             status="Success",
-            message=f"Таблица {table_name} успешно удалена",
-            ru=f"Таблица {table_name} успешно удалена"
+            message=f"Registry visibility updated to {'public' if is_public else 'private'}",
+            ru=f"Видимость реестра изменена на {'публичную' if is_public else 'приватную'}"
         )
-
+        
     except Exception as e:
         db.session.rollback()
-        raise HTTPException(status_code=500, detail=f"Ошибка при удалении таблицы: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ошибка при обновлении: {str(e)}")
+
+
+# Дополнительные роуты для работы с шаблонами
+@admin_document.post("/template", response_model=StatusResponseModel)
+async def create_custom_template(
+    template_name: str = Form(..., description="Название шаблона"),
+    description: str = Form(None, description="Описание шаблона"),
+    fields_db: str = Form(..., description="JSON со схемой полей БД"),
+    field_types: str = Form(..., description="JSON с типами полей"),
+    fields_natural: str = Form(..., description="JSON с читаемыми названиями"),
+    current_user: UserResponse = Depends(get_current_user)
+) -> StatusResponseModel:
+    """Создание пользовательского шаблона"""
+    if current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Доступ запрещен")
+    
+    try:
+        import json
+        
+        fields_db_dict = json.loads(fields_db)
+        field_types_list = json.loads(field_types)  
+        fields_natural_list = json.loads(fields_natural)
+        
+        service = StatsDBService(db.session)
+        template = service.dynamic_service.create_template(
+            template_name=template_name,
+            fields_db=fields_db_dict,
+            field_types=field_types_list,
+            fields_natural=fields_natural_list,
+            description=description
+        )
+        
+        return StatusResponseModel(
+            status="Success",
+            message=f"Template '{template_name}' created successfully",
+            ru=f"Шаблон '{template_name}' успешно создан"
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Ошибка при создании шаблона: {str(e)}")
