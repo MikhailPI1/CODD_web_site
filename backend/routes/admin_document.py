@@ -32,8 +32,7 @@ async def process_data_file(
     if current_user.role.value != "admin":
         raise HTTPException(status_code=403, detail="Доступ запрещен. Требуются права администратора")
 
-    # Проверяем тип файла
-    if not file.filename or not file.filename.lower().endswith(('.csv', '.xlsx', '.xls')):
+    if file.filename.lower().endswith(('.csv', '.xlsx', '.xls')):
         raise HTTPException(status_code=400, detail="Недопустимый тип файла. Разрешены: CSV, XLSX, XLS")
 
     upload_dir = os.path.join(settings.UPLOAD_DIR, "admin_data")

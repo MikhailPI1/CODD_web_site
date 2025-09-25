@@ -110,57 +110,6 @@ class PostResponse(PostBase):
     uploaded_by_id: int
     uploaded_at: Optional[datetime]
 
-
-class FinesDataBase(BaseModel):
-    date: date
-    year: int
-    month: int
-    violations_count: int
-    decrees_count: int
-    fines_imposed: float
-    fines_collected: float
-
-
-class FinesDataResponse(FinesDataBase):
-    id: int
-
-
-class EvacuationRouteBase(BaseModel):
-    year: int
-    month: int
-    route_path: str
-
-
-class EvacuationRouteResponse(EvacuationRouteBase):
-    id: int
-
-
-class EvacuationsBase(BaseModel):
-    date: date
-    year: int
-    month: int
-    route_id: Optional[int]
-    evacuators_count: int
-    call_count: int
-    evacuations_count: int
-    collected_sum: float
-
-
-class EvacuationsResponse(EvacuationsBase):
-    id: int
-
-
-class TrafficLightBase(BaseModel):
-    address: str
-    light_type: str
-    installation_year: int
-    worked: Optional[bool]
-
-
-class TrafficLightResponse(TrafficLightBase):
-    id: int
-
-
 class Token(BaseModel):
     access_token: str
     refresh_token: str

@@ -14,7 +14,7 @@ class TemplateService:
             'object': String(255),
             'string': String(255),
             'datetime64[ns]': DateTime,
-            'bool': Integer,  # SQLite doesn't support Boolean well
+            'bool': Integer,
         }
 
     def pandas_type_to_sql(self, pandas_type: str) -> type:
@@ -25,7 +25,7 @@ class TemplateService:
         """Анализирует структуру файла и возвращает схему полей и их порядок"""
         # Читаем файл
         if file_path.endswith('.csv'):
-            df = pd.read_csv(file_path, nrows=10)  # Читаем первые 10 строк для анализа
+            df = pd.read_csv(file_path, nrows=10)  # Читаем первые 10 строк для анализа -- а зачем???
         elif file_path.endswith(('.xlsx', '.xls')):
             df = pd.read_excel(file_path, nrows=10)
         else:
@@ -157,12 +157,9 @@ class TemplateService:
         template = self.find_matching_template(fields, fields_order)
 
         if template:
-            # Используем существующий шаблон
-            table_name = template.name
-            print(f"Found matching template: {table_name}")
+            print(f"Found matching template: {template.name}")
 
-            # Получаем класс модели (упрощенно - в реальности нужно кэшировать)
-            model_class = self.create_dynamic_table(table_name, fields, fields_order)
+            return template.name
 
         else:
             # Создаем новый шаблон и таблицу
