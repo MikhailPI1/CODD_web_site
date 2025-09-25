@@ -7,7 +7,7 @@ from fastapi_sqlalchemy import db
 from sqlalchemy import inspect, text, table, literal_column
 
 from backend.models.template import Template
-from backend.models.template.inicialization import process_uploaded_file
+from backend.models.template.initialization import process_uploaded_file
 from backend.schemas.base import StatusResponseModel
 from backend.schemas.models import UserResponse
 from backend.utils.auth import get_current_user
