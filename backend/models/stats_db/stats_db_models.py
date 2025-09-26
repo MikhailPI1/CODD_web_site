@@ -24,7 +24,6 @@ class StatsDBRegistry(BaseDbModel):
     # Метаданные
     display_name: Mapped[str] = mapped_column(String(200), nullable=True, comment="Читаемое название таблицы")
     
-    # Аудит
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
     created_by: Mapped["User"] = relationship("User", foreign_keys=[created_by_id])
@@ -42,7 +41,7 @@ class StatsDBRegistry(BaseDbModel):
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="Активность таблицы")
     
-    
+
     def table_exists(self, session) -> bool:
         """Проверяет существование таблицы в БД через переданную сессию"""
         engine = session.get_bind()  # Получаем engine из сессии

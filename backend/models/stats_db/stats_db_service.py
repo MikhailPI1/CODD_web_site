@@ -66,7 +66,7 @@ class StatsDBService:
             session=self.session,
             db_name=table_name,
             template_id=template.id,
-            display_name=custom_display_name or template.template_name,
+            display_name=custom_display_name,
             description=description,
             created_by=created_by_id,
             created_at = datetime.utcnow(),
