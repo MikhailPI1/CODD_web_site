@@ -4,9 +4,9 @@ from fastapi_sqlalchemy import DBSessionMiddleware
 from logger_middleware import LoggerMiddleware
 
 from backend import __version__
+from backend.routes.admin_document import admin_document
 from backend.routes.auth import auth
 from backend.routes.document import document
-from backend.routes.admin_document import admin_document
 from backend.settings import Settings, get_settings
 
 
@@ -19,6 +19,7 @@ app = FastAPI(
     docs_url=None if __version__ != 'dev' else '/docs',
     redoc_url=None,
 )
+
 
 app.add_middleware(
     DBSessionMiddleware,
@@ -34,8 +35,8 @@ app.add_middleware(
     allow_headers=settings.CORS_ALLOW_HEADERS,
 )
 
-app.include_router(document)
 app.include_router(auth)
+app.include_router(document)
 app.include_router(admin_document)
 
 if __version__ != 'dev':

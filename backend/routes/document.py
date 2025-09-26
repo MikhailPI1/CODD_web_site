@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi_sqlalchemy import db
 
-from backend.exceptions import ErrorTypeFormat, LowToleranceLevel, ObjectNotFound, UserNotHaveDocument
+from backend.exceptions import ErrorTypeFormat, LowToleranceLevel, ObjectNotFound, TooLargeSize, UserNotHaveDocument
 from backend.models.db import AdminDocument, AdminFileType, Document, EditorDocument, FileType
 from backend.schemas.base import StatusResponseModel
 from backend.schemas.models import DocumentResponse, FileResponse, ListDocumentResponse, UserResponse
@@ -58,21 +58,14 @@ async def upload_document(
 
     if not file.filename or not validate_file_type(file.filename, current_user.role.value):
         allowed_types = get_allowed_file_types(current_user.role.value)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Недопустимый тип файла. Разрешены: {', '.join(allowed_types)}",
-        )
+        raise ErrorTypeFormat(file.filename)
 
     contents = await file.read()
     if len(contents) > settings.MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Файл слишком большой. Максимальный размер: {settings.MAX_FILE_SIZE // 1024 // 1024}MB",
-        )
+        raise TooLargeSize
 
     file_extension = f".{file.filename.split('.')[-1]}"
-    unique_filename = f"{uuid.uuid4()}{file_extension}"
-    file_path = os.path.join(settings.UPLOAD_DIR, unique_filename)
+    file_path = os.path.join(settings.UPLOAD_DIR, file.filename)
 
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
 
@@ -84,7 +77,6 @@ async def upload_document(
 
         document = Document.create(
             session=db.session,
-            filename=unique_filename,
             original_filename=file.filename,
             file_size=len(contents),
             uploaded_by_id=current_user.id,
@@ -207,8 +199,9 @@ async def get_all_documents(current_user: UserResponse = Depends(get_current_use
         raise LowToleranceLevel()
 
     documents = db.session.query(Document).order_by(Document.uploaded_at.desc()).all()
+    documents = [DocumentResponse.model_validate(document) for document in documents]
 
-    return ListDocumentResponse.model_validate(documents)
+    return ListDocumentResponse(documents=documents)
 
 
 @document.get("/download/{document_id}")

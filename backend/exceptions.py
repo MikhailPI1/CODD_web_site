@@ -64,8 +64,8 @@ class UpdateError(ApiError):
 class ErrorTypeFormat(ApiError):
     def __init__(self, type: str):
         super().__init__(
-            f"The {type} format is not supported.{', '.join(setting.ALLOWED_EXTENSIONS)}",
-            f"Формат {type} не поддерживается. {', '.join(setting.ALLOWED_EXTENSIONS)}",
+            f"The {type=} format is not supported.{', '.join(setting.ALLOWED_EDITOR_FILE_TYPES)}",
+            f"Формат {type=} не поддерживается. {', '.join(setting.ALLOWED_EDITOR_FILE_TYPES)}",
         )
 
 
@@ -108,4 +108,14 @@ class LowToleranceLevel(ApiError):
         super().__init__(
             f"You have insufficient security level.",
             f"У вас недостаточный уровень допуска.",
+        )
+
+
+class TooLargeSize(ApiError):
+    def __init__(
+        self,
+    ):
+        super().__init__(
+            f'Content too large, {setting.MAX_FILE_SIZE} bytes allowed',
+            f'Слишком большой размер файла, допустимый {setting.MAX_FILE_SIZE}',
         )

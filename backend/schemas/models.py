@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, validator
@@ -63,7 +63,6 @@ class DocumentCreate(DocumentBase):
 class DocumentResponse(BaseModel):
     id: int
     original_filename: str
-    filename: str
     file_size: int
     uploaded_at: datetime
     uploaded_by_id: int
@@ -109,6 +108,7 @@ class PostResponse(PostBase):
     id: int
     uploaded_by_id: int
     uploaded_at: Optional[datetime]
+
 
 class Token(BaseModel):
     access_token: str

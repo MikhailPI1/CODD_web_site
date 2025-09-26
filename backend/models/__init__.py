@@ -1,6 +1,7 @@
 from .base import Base, BaseDbModel
 from .db import *
-from .template import *
+from .stats_db.stats_db_models import StatsDBRegistry
+from .template.template_models import Template
 
 
 __all__ = [
@@ -14,5 +15,5 @@ __all__ = [
     "AdminDocument",
     "EditorDocument",
     "Template",
-    "TemplateService",
+    "StatsDBRegistry",
 ]

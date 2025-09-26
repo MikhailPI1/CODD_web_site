@@ -4,12 +4,13 @@ import datetime
 from enum import Enum
 from typing import Any, Dict, List
 
-from sqlalchemy import JSON, Boolean, Date, DateTime
+from sqlalchemy import JSON, Boolean, DateTime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import BaseDbModel
+
 
 class Role(Enum):
     EDITOR = "editor"
@@ -31,6 +32,7 @@ class User(BaseDbModel):
     documents: Mapped[List[Document]] = relationship("Document", back_populates="uploaded_by")
     posts: Mapped[List[Posts]] = relationship("Posts", back_populates="uploaded_by")
 
+
 class FileType(Enum):
     PDF = 'pdf'
     DOC = 'doc'
@@ -51,7 +53,6 @@ class Document(BaseDbModel):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    filename: Mapped[str] = mapped_column(String(255), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     uploaded_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
     uploaded_by_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)

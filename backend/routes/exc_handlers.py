@@ -7,6 +7,7 @@ from backend.exceptions import (
     LoginAlreadyExist,
     LowToleranceLevel,
     ObjectNotFound,
+    TooLargeSize,
     TypeErrorCSV,
     UserIsNotActive,
     UserNotHaveDocument,
@@ -77,4 +78,11 @@ async def user_have_not_document(req: starlette.requests.Request, exc: UserNotHa
 async def low_tolerance_level(req: starlette.requests.Request, exc: LowToleranceLevel):
     return JSONResponse(
         content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=403
+    )
+
+
+@app.exception_handler(TooLargeSize)
+async def to_large_size(req: starlette.requests.Request, exc: TooLargeSize):
+    return JSONResponse(
+        content=StatusResponseModel(status="Error", message=exc.eng, ru=exc.ru).model_dump(), status_code=413
     )
