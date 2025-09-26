@@ -9,8 +9,8 @@ from fastapi_sqlalchemy import db
 from sqlalchemy import inspect
 
 from backend.models.template.template_models import Template
-from backend.models.db import StatsDBRegistry
-from backend.models.stats_db.stats_db_models import StatsDBService
+from backend.models.stats_db.stats_db_models import StatsDBRegistry
+from backend.models.stats_db.stats_db_service import StatsDBService
 from backend.schemas.base import StatusResponseModel
 from backend.schemas.models import UserResponse
 from backend.utils.auth import get_current_user

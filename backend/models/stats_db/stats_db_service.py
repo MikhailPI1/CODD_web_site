@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from typing import Tuple, Optional
 
 from backend.models.template.template_models import Template
-from backend.models.db import StatsDBRegistry, User
+from backend.models.stats_db.stats_db_models import StatsDBRegistry, User
 from backend.models.template.dynamic_table_service import DynamicTableService
 
 
