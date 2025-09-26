@@ -64,7 +64,6 @@ async def process_data_file(
             custom_display_name=display_name or file.filename,
             is_public=is_public,
             description=description,
-            check_duplicates=check_duplicates
         )
         
         return StatusResponseModel(
@@ -84,7 +83,6 @@ async def process_data_file(
 async def add_data_to_existing_table(
     registry_id: int,
     file: UploadFile = File(..., description="CSV или XLSX файл с дополнительными данными"),
-    check_duplicates: bool = Form(True, description="Проверять дубликаты"),
     current_user: UserResponse = Depends(get_current_user),
 ) -> StatusResponseModel:
     """Добавление данных к существующей таблице"""

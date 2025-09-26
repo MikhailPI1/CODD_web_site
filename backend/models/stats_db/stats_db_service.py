@@ -124,10 +124,10 @@ class StatsDBService:
         registry = StatsDBRegistry.get(registry_id, session=self.session)
         
         # Проверяем права доступа
-        if not registry.is_public and registry.created_by_id != user_id:
+        if not registry.is_public:
             # Можно добавить проверку на админа
             user = User.get(user_id, session=self.session) if user_id else None
-            if not user or user.role.value != "admin":
+            if user.role.value != "admin":
                 raise PermissionError("No access to this data")
         
         # Получаем данные
@@ -159,9 +159,8 @@ class StatsDBService:
         
         registry = StatsDBRegistry.get(registry_id, session=self.session)
         
-        # Проверяем права (только создатель или админ)
         user = User.get(user_id, session=self.session)
-        if registry.created_by_id != user_id and user.role.value != "admin":
+        if user.role.value != "admin":
             raise PermissionError("No permission to delete this data")
         
         # Удаляем таблицу
