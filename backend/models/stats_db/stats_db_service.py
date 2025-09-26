@@ -178,7 +178,7 @@ class StatsDBService:
     def get_available_registries(self, user_id: int = None, include_private: bool = False) -> list:
         """Получает список доступных таблиц данных"""
         
-        query = StatsDBRegistry.query(session=self.session).filter(StatsDBRegistry.is_active == True)
+        query = StatsDBRegistry.query(session=self.session)
         
         if not include_private:
             if user_id:

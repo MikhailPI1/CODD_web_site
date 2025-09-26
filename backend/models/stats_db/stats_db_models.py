@@ -38,9 +38,7 @@ class StatsDBRegistry(BaseDbModel):
     
     
     # Настройки доступа
-    is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="Активность таблицы")
-    
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")    
 
     def table_exists(self, session) -> bool:
         """Проверяет существование таблицы в БД через переданную сессию"""
