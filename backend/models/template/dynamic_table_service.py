@@ -1,7 +1,7 @@
 from typing import Optional, Tuple, Type
 
 import pandas as pd
-from sqlalchemy import Column, Date, DateTime, Float, Integer, String, Text, inspect
+from sqlalchemy import Column, Date, DateTime, Float, Integer, String, Text, inspect, MetaData, Table
 from sqlalchemy.orm import Session
 
 from backend.models.base import BaseDbModel
@@ -12,9 +12,6 @@ class DynamicTableService:
     """Сервис для создания и управления динамическими таблицами данных"""
 
     def __init__(self, session: Session):
-        print(f"🔍 DEBUG DynamicTableService.__init__ called with session: {session}")
-        print(f"🔍 DEBUG Session type: {type(session)}")
-        print(f"🔍 DEBUG Session id: {id(session)}")
         self.session = session
         self.type_mapping = {
             'int64': Integer,
@@ -110,7 +107,6 @@ class DynamicTableService:
             fields_db=fields_db,
             field_types=field_types,
             fields_natural=fields_natural,
-            description=description or f"Auto-generated template for {template_name}",
         )
         self.session.commit()
         return template
@@ -215,7 +211,15 @@ class DynamicTableService:
     def drop_table(self, table_name: str) -> bool:
         """Удаляет таблицу из БД"""
         try:
-            self.session.execute(f'DROP TABLE IF EXISTS "{table_name}"')
+            inspector = inspect(self.session.get_bind())
+            if table_name not in inspector.get_table_names():
+                return True
+        
+            metadata = MetaData()
+        
+            table = Table(table_name, metadata, autoload_with=self.session.get_bind())
+        
+            table.drop(self.session.get_bind())
             self.session.commit()
             return True
         except Exception as e:

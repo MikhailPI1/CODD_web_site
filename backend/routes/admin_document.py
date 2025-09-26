@@ -1,11 +1,12 @@
-import datetime
 import io
 import os
 import uuid
 from typing import List, Optional
+from datetime import datetime
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import StreamingResponse
 from fastapi_sqlalchemy import db
 
 from backend.models.stats_db.stats_db_models import StatsDBRegistry
@@ -27,9 +28,7 @@ async def process_data_file(
     file: UploadFile = File(..., description="CSV или XLSX файл для обработки"),
     table_name: Optional[str] = Form(None, description="Кастомное название таблицы"),
     display_name: Optional[str] = Form(None, description="Отображаемое название"),
-    description: Optional[str] = Form(None, description="Описание данных"),
     is_public: bool = Form(False, description="Публичный доступ"),
-    check_duplicates: bool = Form(True, description="Проверять дубликаты"),
     current_user: UserResponse = Depends(get_current_user),
 ) -> StatusResponseModel:
     """Загрузка и обработка CSV/XLSX файлов (только для админов)"""
@@ -46,8 +45,7 @@ async def process_data_file(
     os.makedirs(upload_dir, exist_ok=True)
 
     file_extension = os.path.splitext(file.filename)[1]
-    unique_filename = f"{uuid.uuid4()}{file_extension}"
-    file_path = os.path.join(upload_dir, unique_filename)
+    file_path = os.path.join(upload_dir, file.filename)
 
     # Сохраняем файл
     contents = await file.read()
@@ -64,8 +62,6 @@ async def process_data_file(
             custom_table_name=table_name,
             custom_display_name=display_name or file.filename,
             is_public=is_public,
-            description=description,
-            check_duplicates=check_duplicates,
         )
 
         return StatusResponseModel(
@@ -85,7 +81,6 @@ async def process_data_file(
 async def add_data_to_existing_table(
     registry_id: int,
     file: UploadFile = File(..., description="CSV или XLSX файл с дополнительными данными"),
-    check_duplicates: bool = Form(True, description="Проверять дубликаты"),
     current_user: UserResponse = Depends(get_current_user),
 ) -> StatusResponseModel:
     """Добавление данных к существующей таблице"""
@@ -116,7 +111,6 @@ async def add_data_to_existing_table(
             registry_id=registry_id,
             file_path=file_path,
             updated_by_id=current_user.id,
-            check_duplicates=check_duplicates,
         )
 
         return StatusResponseModel(
@@ -148,7 +142,6 @@ async def get_templates(current_user: UserResponse = Depends(get_current_user)):
                 "fields_db": t.fields_db,
                 "field_types": t.field_types,
                 "fields_natural": t.fields_natural,
-                "is_system": t.is_system,
             }
             for t in templates
         ]
@@ -251,7 +244,7 @@ async def toggle_registry_visibility(
 
         registry.is_public = is_public
         registry.updated_by_id = current_user.id
-        registry.updated_at = datetime.utcnow()
+        registry.updated_at = datetime.now()
         db.session.commit()
 
         return StatusResponseModel(
@@ -334,7 +327,7 @@ def export_registry_data(
             registry_id=registry_id,
             limit=100000,  # Большой лимит для экспорта
             offset=0,
-            user_id=current_user.id if current_user else None,
+            user_id=current_user.id
         )
 
         if format == "csv":
@@ -372,11 +365,11 @@ def compare_registries(
 
         # Получаем данные из обеих таблиц
         data1 = service.get_table_data(
-            registry_id=registry_ids[0], limit=10000, offset=0, user_id=current_user.id if current_user else None
+            registry_id=registry_ids[0], limit=10000, offset=0, user_id=current_user.id
         )
 
         data2 = service.get_table_data(
-            registry_id=registry_ids[1], limit=10000, offset=0, user_id=current_user.id if current_user else None
+            registry_id=registry_ids[1], limit=10000, offset=0, user_id=current_user.id
         )
 
         # Преобразуем в DataFrame
@@ -404,7 +397,7 @@ def compare_registries(
 
 
 @admin_document.get("/registry/{registry_id}/statistics")
-def get_registry_statistics(registry_id: int, current_user: Optional[UserResponse] = Depends(get_current_user)):
+def get_registry_statistics(registry_id: int, current_user: UserResponse = Depends(get_current_user)):
     """Получить статистику по таблице"""
 
     try:
@@ -415,7 +408,7 @@ def get_registry_statistics(registry_id: int, current_user: Optional[UserRespons
             registry_id=registry_id,
             limit=10000,  # Для статистики берем больше данных
             offset=0,
-            user_id=current_user.id if current_user else None,
+            user_id=current_user.id
         )
 
         # Преобразуем в DataFrame для анализа
@@ -475,7 +468,10 @@ def get_data_trends(
         service = StatsDBService(db.session)
 
         data = service.get_table_data(
-            registry_id=registry_id, limit=10000, offset=0, user_id=current_user.id if current_user else None
+            registry_id=registry_id,
+            limit=10000,
+            offset=0,
+            user_id=current_user.id
         )
 
         df = pd.DataFrame(data["data"])

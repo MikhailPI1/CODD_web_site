@@ -51,6 +51,7 @@ erDiagram
 	StatsDBRegistry {
 		INTEGER id PK ""  
 		VARCHAR db_name  ""  
+		VARCHAR display_name ""
 		INTEGER templateid FK ""  
 		TIMESTAMP created_at  ""  
 		INTEGER created_by FK ""  

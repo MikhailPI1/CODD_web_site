@@ -22,9 +22,7 @@ class StatsDBService:
         created_by_id: int,
         custom_table_name: str | None,
         custom_display_name: str | None,
-        description: str | None,
         is_public: bool = False,
-        check_duplicates: bool = True,
     ) -> Tuple[Template, StatsDBRegistry, int]:
         """
         Главный метод для обработки файлов:
@@ -52,7 +50,6 @@ class StatsDBService:
                 fields_db=fields_db,
                 field_types=field_types,
                 fields_natural=fields_natural,
-                description=description,
             )
 
         # 3. Генерируем имя таблицы данных
@@ -68,15 +65,9 @@ class StatsDBService:
             session=self.session,
             db_name=table_name,
             template_id=template.id,
-            display_name=custom_display_name or template.template_name,
-            description=description,
+            display_name=custom_display_name,
             created_by_id=created_by_id,
-            is_public=is_public,
-            source_info={
-                "original_file": os.path.basename(file_path),
-                "upload_date": datetime.utcnow().isoformat(),
-                "file_size": os.path.getsize(file_path) if os.path.exists(file_path) else 0,
-            },
+            is_public=is_public
         )
         self.session.commit()
 
@@ -84,11 +75,10 @@ class StatsDBService:
         model_class = self.dynamic_service.create_dynamic_table(table_name, template)
 
         # 6. Загружаем данные
-        inserted_count = self.dynamic_service.load_data_to_table(file_path, model_class, template, check_duplicates)
+        inserted_count = self.dynamic_service.load_data_to_table(
+            file_path, model_class, template
+        )
 
-        # 7. Обновляем статистику в реестре
-        registry.records_count = inserted_count
-        registry.last_data_update = datetime.utcnow()
         self.session.commit()
 
         return template, registry, inserted_count
@@ -110,21 +100,19 @@ class StatsDBService:
         # Обновляем реестр
         registry.updated_by_id = updated_by_id
         registry.updated_at = datetime.utcnow()
-        registry.last_data_update = datetime.utcnow()
-        registry.update_records_count(self.session)
-
+        
         return inserted_count
 
-    def get_table_data(self, registry_id: int, limit: int = 1000, offset: int = 0, user_id: int = None) -> dict:
+    def get_table_data(self, registry_id: int, user_id: int, limit: int = 1000, offset: int = 0) -> dict:
         """Получает данные из таблицы с проверкой прав доступа"""
 
         registry = StatsDBRegistry.get(registry_id, session=self.session)
 
         # Проверяем права доступа
-        if not registry.is_public and registry.created_by_id != user_id:
+        if not registry.is_public:
             # Можно добавить проверку на админа
-            user = User.get(user_id, session=self.session) if user_id else None
-            if not user or user.role.value != "admin":
+            user = User.get(user_id, session=self.session)
+            if user.role.value != "admin":
                 raise PermissionError("No access to this data")
 
         # Получаем данные
@@ -143,7 +131,6 @@ class StatsDBService:
         return {
             "registry_id": registry_id,
             "display_name": registry.display_name,
-            "total_records": registry.records_count,
             "returned_records": len(data),
             "offset": offset,
             "limit": limit,
@@ -153,30 +140,37 @@ class StatsDBService:
 
     def delete_registry_and_data(self, registry_id: int, user_id: int) -> bool:
         """Удаляет запись из реестра и таблицу данных"""
+        try:
+            registry = StatsDBRegistry.get(registry_id, session=self.session)
+            if not registry:
+                raise ValueError(f"Реестр с ID {registry_id} не найден")
+        
+            user = User.get(user_id, session=self.session)
+            if not user or user.role.value != "admin":
+                raise PermissionError("Нет прав для удаления этих данных")
 
-        registry = StatsDBRegistry.get(registry_id, session=self.session)
+            # Удаляем таблицу
+            success = self.dynamic_service.drop_table(registry.db_name)
 
-        # Проверяем права (только создатель или админ)
-        user = User.get(user_id, session=self.session)
-        if registry.created_by_id != user_id and user.role.value != "admin":
-            raise PermissionError("No permission to delete this data")
+            if success:
+                # Удаляем из реестра
+                self.session.delete(registry)
+                self.session.commit()
+                return True
+            else:
+                return False
 
-        # Удаляем таблицу
-        success = self.dynamic_service.drop_table(registry.db_name)
-
-        if success:
-            # Удаляем из реестра
-            self.session.delete(registry)
-            self.session.commit()
-            return True
-
-        return False
+        except Exception as e:
+            self.session.rollback()
+            raise
+    
+    
 
     def get_available_registries(self, user_id: int | None, include_private: bool = False) -> list:
         """Получает список доступных таблиц данных"""
-
-        query = StatsDBRegistry.query(session=self.session).filter(StatsDBRegistry.is_active == True)
-
+        
+        query = StatsDBRegistry.query(session=self.session)
+        
         if not include_private:
             if user_id:
                 # Показываем публичные + свои
@@ -193,10 +187,7 @@ class StatsDBService:
                 {
                     "id": registry.id,
                     "display_name": registry.display_name,
-                    "description": registry.description,
-                    "records_count": registry.records_count,
                     "created_at": registry.created_at,
-                    "last_data_update": registry.last_data_update,
                     "is_public": registry.is_public,
                     "template_name": registry.template.template_name,
                     "fields": registry.template.fields_natural,
