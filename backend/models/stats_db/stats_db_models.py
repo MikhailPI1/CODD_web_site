@@ -18,8 +18,8 @@ class StatsDBRegistry(BaseDbModel):
     db_name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     
     # Ссылка на шаблон
-    templateid: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
-    template: Mapped["Template"] = relationship("Template")
+    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
+    template: Mapped["Template"] = relationship("Template", foreign_keys=[template_id])
     
     # Метаданные
     display_name: Mapped[str] = mapped_column(String(200), nullable=True, comment="Читаемое название таблицы")
