@@ -104,7 +104,6 @@ class DynamicTableService:
         fields_db: dict, 
         field_types: list, 
         fields_natural: list,
-        description: str = None
     ) -> Template:
         """Создает новый шаблон"""
         
@@ -114,7 +113,6 @@ class DynamicTableService:
             fields_db=fields_db,
             field_types=field_types, 
             fields_natural=fields_natural,
-            description=description or f"Auto-generated template for {template_name}",
         )
         self.session.commit()
         return template
@@ -169,7 +167,6 @@ class DynamicTableService:
         file_path: str, 
         model_class: Type[BaseDbModel], 
         template: Template,
-        check_duplicates: bool = True
     ) -> int:
         """Загружает данные из файла в таблицу"""
         
@@ -182,21 +179,13 @@ class DynamicTableService:
         # Приводим названия колонок к техническому формату
         df.columns = list(template.fields_db.keys())
         
-        # Проверка дубликатов если нужно
-        duplicates_count = 0
-        if check_duplicates:
-            existing_data = pd.read_sql_table(
-                model_class.__tablename__, 
-                self.session.get_bind()
-            )
-            if not existing_data.empty:
-                # TODO: ПОТОМ СДЕЛАТЬ ПРОВЕРКУ ПОЛУЧШЕ
-                merge_result = df.merge(existing_data, how='inner', indicator=True)
-                duplicates_count = len(merge_result[merge_result['_merge'] == 'both'])
-                
-                # Убираем дубликаты
-                df = df.merge(existing_data, how='left', indicator=True)
-                df = df[df['_merge'] == 'left_only'].drop('_merge', axis=1)
+        existing_data = pd.read_sql_table(
+            model_class.__tablename__, 
+            self.session.get_bind()
+        )
+        if not existing_data.empty:
+            df = df.merge(existing_data, how='left', indicator=True)
+            df = df[df['_merge'] == 'left_only'].drop('_merge', axis=1)
         
         # Подготавливаем данные для вставки
         objects = []

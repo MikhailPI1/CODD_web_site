@@ -18,13 +18,11 @@ class StatsDBRegistry(BaseDbModel):
     db_name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     
     # Ссылка на шаблон
-    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
+    templateid: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
     template: Mapped["Template"] = relationship("Template")
     
     # Метаданные
     display_name: Mapped[str] = mapped_column(String(200), nullable=True, comment="Читаемое название таблицы")
-    description: Mapped[str] = mapped_column(Text, nullable=True)
-    source_info: Mapped[dict] = mapped_column(JSON, nullable=True, comment="Информация об источнике данных")
     
     # Аудит
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
@@ -39,15 +37,12 @@ class StatsDBRegistry(BaseDbModel):
     updated_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=True)
     updated_by: Mapped["User"] = relationship("User", foreign_keys=[updated_by_id])
     
+    
     # Настройки доступа
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, comment="Активность таблицы")
     
-    # Статистика
-    records_count: Mapped[int] = mapped_column(Integer, default=0, comment="Количество записей")
-    last_data_update: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=True)
     
-    @property
     def table_exists(self, session) -> bool:
         """Проверяет существование таблицы в БД через переданную сессию"""
         engine = session.get_bind()  # Получаем engine из сессии
@@ -61,10 +56,3 @@ class StatsDBRegistry(BaseDbModel):
         service = DynamicTableService()
         return service.get_model_class(self.db_name, self.template)
     
-    def update_records_count(self, session):
-        """Обновляет счетчик записей"""
-        if self.table_exists:
-            model_class = self.get_data_model_class()
-            self.records_count = session.query(model_class).count()
-            self.last_data_update = datetime.datetime.utcnow()
-            session.commit()

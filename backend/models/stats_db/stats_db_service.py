@@ -24,7 +24,6 @@ class StatsDBService:
         custom_display_name: str = None,
         is_public: bool = False,
         description: str = None,
-        check_duplicates: bool = True
     ) -> Tuple[Template, StatsDBRegistry, int]:
         """
         Главный метод для обработки файлов:
@@ -52,7 +51,6 @@ class StatsDBService:
                 fields_db=fields_db,
                 field_types=field_types,
                 fields_natural=fields_natural,
-                description=description
             )
         
         # 3. Генерируем имя таблицы данных
@@ -70,13 +68,9 @@ class StatsDBService:
             template_id=template.id,
             display_name=custom_display_name or template.template_name,
             description=description,
-            created_by_id=created_by_id,
-            is_public=is_public,
-            source_info={
-                "original_file": os.path.basename(file_path),
-                "upload_date": datetime.utcnow().isoformat(),
-                "file_size": os.path.getsize(file_path) if os.path.exists(file_path) else 0
-            }
+            created_by=created_by_id,
+            created_at = datetime.utcnow(),
+            is_public=is_public
         )
         self.session.commit()
         
@@ -85,12 +79,9 @@ class StatsDBService:
         
         # 6. Загружаем данные
         inserted_count = self.dynamic_service.load_data_to_table(
-            file_path, model_class, template, check_duplicates
+            file_path, model_class, template
         )
-        
-        # 7. Обновляем статистику в реестре
-        registry.records_count = inserted_count
-        registry.last_data_update = datetime.utcnow()
+
         self.session.commit()
         
         return template, registry, inserted_count
@@ -118,8 +109,6 @@ class StatsDBService:
         # Обновляем реестр
         registry.updated_by_id = updated_by_id
         registry.updated_at = datetime.utcnow()
-        registry.last_data_update = datetime.utcnow()
-        registry.update_records_count(self.session)
         
         return inserted_count
     
