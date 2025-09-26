@@ -247,8 +247,7 @@ async def toggle_registry_visibility(
     try:
         registry = StatsDBRegistry.get(registry_id, session=db.session)
         
-        # Проверяем права (только создатель или админ)
-        if registry.created_by_id != current_user.id and current_user.role.value != "admin":
+        if current_user.role.value != "admin":
             raise HTTPException(status_code=403, detail="Нет прав для изменения этих данных")
         
         registry.is_public = is_public
