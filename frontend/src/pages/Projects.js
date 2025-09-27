@@ -5,7 +5,7 @@ const Projects = () => {
     <div>
       <section className="hero" style={{background: 'linear-gradient(rgba(98, 167, 68, 0.8), rgba(98, 167, 68, 0.9))'}}>
         <div className="container">
-          <h1 className="hero-title">Наши проекты</h1>
+          <h1 className="hero-title">Наши работы</h1>
         </div>
       </section>
       

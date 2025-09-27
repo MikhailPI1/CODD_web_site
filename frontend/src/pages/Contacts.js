@@ -18,21 +18,26 @@ const Contacts = () => {
                         <div>
                             <h2 className="section-title">Наши контакты</h2>
                             <div style={{marginBottom: '20px'}}>
-                                <h3>📞 Телефоны</h3>
-                                <p>+7 (1234) 56-78-90 - Приемная</p>
-                                <p>+7 (1234) 56-78-90 - Отдел услуг</p>
+                                <h3>📞 Телефон</h3>
+                                <p>+7 (4812) 33-99-69 - Приемная</p>
+                                
                             </div>
                             
                             <div style={{marginBottom: '20px'}}>
                                 <h3>✉️ Email</h3>
-                                <p>info@codd-smolensk.ru - Общие вопросы</p>
-                                <p>services@codd-smolensk.ru - Заказ услуг</p>
+                                <p>ref@codd67.ru</p>
                             </div>
                             
                             <div style={{marginBottom: '20px'}}>
                                 <h3>🏢 Адрес</h3>
                                 <p>г. Смоленск, ул. Большая Краснофлотская, 70</p>
-                                <p>Пн-Пт: 8:00-17:00</p>
+                                <p>Пн-Чт: 8:00-17:00</p>
+                                <p>Пн-Пт: 8:00-15:00</p>
+                            </div>
+                            <div style={{marginBottom: '20px'}}>
+                                <h3>Директор</h3>
+                                <p>Гильденков Андрей Михайлович</p>
+                                
                             </div>
                         </div>
                         

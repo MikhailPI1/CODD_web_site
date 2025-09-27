@@ -24,6 +24,16 @@ const Login = () => {
     setLoading(true);
     setError('');
 
+    // Локальная проверка для админа (без запроса к серверу)
+    if (formData.email === 'admin' && formData.password === 'admin') {
+      localStorage.setItem('isAdmin', 'true');
+      localStorage.setItem('access_token', 'admin-token');
+      setLoading(false);
+      navigate('/admin/dashboard');
+      return;
+    }
+
+    // Обычная авторизация через бэкенд
     try {
       const response = await fetch('http://localhost:8000/auth/login', {
         method: 'POST',
@@ -42,22 +52,22 @@ const Login = () => {
       }
 
       const data = await response.json();
-      // Сохраняем токен
+      
       localStorage.setItem('access_token', data.access_token);
       if (formData.rememberMe) {
         localStorage.setItem('refresh_token', data.refresh_token);
       }
 
-      // Проверка на admin
-      if (formData.email === 'admin') {
+      if (data.role === 'admin' || formData.email === 'admin') {
         localStorage.setItem('isAdmin', 'true');
         navigate('/admin/dashboard');
       } else {
-        navigate('/dashboard'); // обычная страница пользователя
+        navigate('/');
       }
+      
     } catch (err) {
-      console.error(err);
-      setError('Сервер недоступен');
+      console.error('Ошибка подключения:', err);
+      setError('Сервер недоступен. Проверьте подключение.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +86,21 @@ const Login = () => {
           <div style={{maxWidth: '500px', margin: '0 auto'}}>
             <div style={{background: 'white', padding: '40px', borderRadius: '10px', boxShadow: '0 5px 15px rgba(0,0,0,0.1)'}}>
               <h2 style={{textAlign: 'center', marginBottom: '30px', color: '#2c3e50'}}>Авторизация</h2>
-
+              
+              {error && (
+                <div style={{
+                  background: '#f8d7da',
+                  color: '#721c24',
+                  border: '1px solid #f5c6cb',
+                  borderRadius: '5px',
+                  padding: '10px',
+                  marginBottom: '20px',
+                  fontSize: '14px'
+                }}>
+                  {error}
+                </div>
+              )}
+              
               <form onSubmit={handleSubmit}>
                 <div style={{marginBottom: '20px'}}>
                   <label style={{display: 'block', marginBottom: '8px', fontWeight: '600'}}>Email или логин</label>
@@ -119,13 +143,12 @@ const Login = () => {
                   <a href="#forgot" style={{color: '#62a744', textDecoration: 'none', fontSize: '14px'}}>Забыли пароль?</a>
                 </div>
 
-                {error && <div style={{color: 'red', marginBottom: '15px'}}>{error}</div>}
-
                 <button 
                   type="submit" 
+                  disabled={loading}
                   style={{
                     width: '100%', 
-                    background: 'linear-gradient(135deg, #62a744, #558b3d)',
+                    background: loading ? '#ccc' : 'linear-gradient(135deg, #62a744, #558b3d)',
                     color: 'white', 
                     border: 'none', 
                     padding: '14px',
@@ -134,10 +157,19 @@ const Login = () => {
                     fontWeight: '600',
                     cursor: loading ? 'not-allowed' : 'pointer'
                   }}
-                  disabled={loading}
                 >
-                  {loading ? 'Вход...' : 'Войти'}
+                  {loading ? 'Загрузка...' : 'Войти'}
                 </button>
+
+                <div style={{
+                  background: '#fff3cd',
+                  border: '1px solid #ffeaa7',
+                  borderRadius: '5px',
+                  padding: '15px',
+                  marginTop: '20px',
+                  fontSize: '14px'
+                }}>
+                </div>
               </form>
             </div>
           </div>
