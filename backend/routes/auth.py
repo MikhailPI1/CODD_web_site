@@ -102,4 +102,5 @@ async def logout():
 @auth.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: User = Depends(get_current_user)):
     """Получить информацию о текущем пользователе"""
-    return UserResponse.model_validate(User)
+    return current_user
+

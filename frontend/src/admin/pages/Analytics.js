@@ -1,21 +1,72 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from "react";
 
 const Analytics = () => {
+  const [availableTables, setAvailableTables] = useState([]);
   const [selectedTables, setSelectedTables] = useState([]);
   const [selectedFiles, setSelectedFiles] = useState([]);
-  const [predictionDays, setPredictionDays] = useState(30);
-  const [activeTab, setActiveTab] = useState('tables');
+  const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [pivotResult, setPivotResult] = useState(null);
+  const [activeTab, setActiveTab] = useState("tables");
+  const [xAxis, setXAxis] = useState("");
+  const [yAxis, setYAxis] = useState("");
+  const [metrics, setMetrics] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const availableTables = [
-    { id: 1, name: 'ДТП_2024', columns: ['Дата', 'Район', 'Тип ДТП', 'Пострадавшие'] },
-    { id: 2, name: 'Трафик_2024', columns: ['Дата', 'Улица', 'Интенсивность'] }
-  ];
+  // 1. Загружаем доступные таблицы из API
+  useEffect(() => {
+    fetch("/admin/data/analytics/available-templates")
+      .then((res) => res.json())
+      .then((data) => {
+        const tables = data.templates.flatMap((t) =>
+          t.available_registries.map((r) => ({
+            id: r.registry_id,
+            name: r.display_name,
+            template_id: t.template_id,
+            fields: t.fields_db,
+          }))
+        );
+        setAvailableTables(tables);
+      })
+      .catch(console.error);
+  }, []);
 
-  const availableFiles = [
-    { id: 1, name: 'Анализ_пробок_2024.xlsx', type: 'excel', records: 1500 },
-    { id: 2, name: 'Статистика_ремонтов.pdf', type: 'pdf', records: 300 },
-    { id: 3, name: 'Данные_с_камер.csv', type: 'excel', records: 5000 }
-  ];
+  // 2. Обработка выбора файлов через input
+  const handleFileUpload = (e) => {
+    const files = Array.from(e.target.files);
+    setUploadedFiles(files);
+  };
+
+  // 3. Отправка данных для pivot анализа
+  const handlePivotAnalysis = async () => {
+    if (!xAxis || !yAxis || !metrics) {
+      alert("Укажите ось X, ось Y и метрики");
+      return;
+    }
+
+    const formData = new FormData();
+    selectedTables.forEach((id) => formData.append("registry_ids", id));
+    uploadedFiles.forEach((file) => formData.append("files", file));
+    formData.append("x_axis", xAxis);
+    formData.append("y_axis", yAxis);
+    formData.append("metrics", JSON.stringify(metrics.split(",")));
+    formData.append("show_totals", "true");
+
+    setLoading(true);
+    try {
+      const res = await fetch("/admin/data/analytics/pivot", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Ошибка при анализе");
+      const data = await res.json();
+      setPivotResult(data);
+    } catch (err) {
+      console.error(err);
+      alert("Не удалось создать pivot-анализ");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="admin-page">
@@ -24,115 +75,94 @@ const Analytics = () => {
       </div>
 
       <div className="analytics-grid">
-        {/* Левая панель - источники данных */}
+        {/* Левая панель */}
         <div className="analytics-sidebar">
           <div className="data-sources-tabs">
-            <button 
-              className={`tab-button ${activeTab === 'tables' ? 'active' : ''}`}
-              onClick={() => setActiveTab('tables')}
+            <button
+              className={`tab-button ${activeTab === "tables" ? "active" : ""}`}
+              onClick={() => setActiveTab("tables")}
             >
               📊 Таблицы БД
             </button>
-            <button 
-              className={`tab-button ${activeTab === 'files' ? 'active' : ''}`}
-              onClick={() => setActiveTab('files')}
+            <button
+              className={`tab-button ${activeTab === "files" ? "active" : ""}`}
+              onClick={() => setActiveTab("files")}
             >
               📁 Файлы
             </button>
           </div>
 
-          {activeTab === 'tables' && (
+          {activeTab === "tables" && (
             <div className="tables-section">
               <h3>Таблицы базы данных</h3>
-              {availableTables.map(table => (
+              {availableTables.map((table) => (
                 <div key={table.id} className="data-item">
-                  <input 
+                  <input
                     type="checkbox"
                     checked={selectedTables.includes(table.id)}
                     onChange={(e) => {
                       if (e.target.checked) {
                         setSelectedTables([...selectedTables, table.id]);
                       } else {
-                        setSelectedTables(selectedTables.filter(id => id !== table.id));
+                        setSelectedTables(selectedTables.filter((id) => id !== table.id));
                       }
                     }}
                   />
                   <span>{table.name}</span>
-                  <small>{table.columns.length} колонок</small>
+                  <small>{table.fields.length} колонок</small>
                 </div>
               ))}
             </div>
           )}
 
-          {activeTab === 'files' && (
+          {activeTab === "files" && (
             <div className="files-section">
-              <h3>Загруженные файлы</h3>
-              {availableFiles.map(file => (
-                <div key={file.id} className="data-item">
-                  <input 
-                    type="checkbox"
-                    checked={selectedFiles.includes(file.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedFiles([...selectedFiles, file.id]);
-                      } else {
-                        setSelectedFiles(selectedFiles.filter(id => id !== file.id));
-                      }
-                    }}
-                  />
-                  <span>{file.name}</span>
-                  <small>{file.records} записей</small>
-                </div>
-              ))}
+              <h3>Загрузить файлы для анализа</h3>
+              <input type="file" multiple onChange={handleFileUpload} />
+              <div>
+                {uploadedFiles.map((f, i) => (
+                  <span key={i} className="selected-tag">
+                    📁 {f.name}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
-          <div className="prediction-section">
-            <label>Прогноз на дней:</label>
-            <input 
-              type="number" 
-              value={predictionDays}
-              onChange={(e) => setPredictionDays(e.target.value)}
-              min="1"
-              max="365"
+          <div className="pivot-config">
+            <h4>Настройки Pivot Table</h4>
+            <input
+              placeholder="Ось X"
+              value={xAxis}
+              onChange={(e) => setXAxis(e.target.value)}
             />
-          </div>
-
-          <div className="action-buttons">
-            <button className="btn btn-primary">Сравнить данные</button>
-            <button className="btn btn-success">Визуализировать</button>
-            <button className="btn btn-warning">Построить прогноз</button>
+            <input
+              placeholder="Ось Y"
+              value={yAxis}
+              onChange={(e) => setYAxis(e.target.value)}
+            />
+            <input
+              placeholder="Метрики через запятую"
+              value={metrics}
+              onChange={(e) => setMetrics(e.target.value)}
+            />
+            <button className="btn btn-primary" onClick={handlePivotAnalysis} disabled={loading}>
+              {loading ? "Анализ..." : "Создать Pivot"}
+            </button>
           </div>
         </div>
 
-        {/* Основная область - визуализация */}
+        {/* Основная панель */}
         <div className="analytics-main">
           <div className="data-visualization">
-            <h3>Визуализация данных</h3>
-            <div className="chart-placeholder">
-              {(selectedTables.length > 0 || selectedFiles.length > 0) ? (
-                <div>
-                  <h4>Анализ выбранных данных:</h4>
-                  <div className="selected-items">
-                    {selectedTables.map(id => {
-                      const table = availableTables.find(t => t.id === id);
-                      return <span key={id} className="selected-tag">📊 {table?.name}</span>;
-                    })}
-                    {selectedFiles.map(id => {
-                      const file = availableFiles.find(f => f.id === id);
-                      return <span key={id} className="selected-tag">📁 {file?.name}</span>;
-                    })}
-                  </div>
-                  <div className="chart-container">
-                    <div style={{height: '300px', background: '#f5f5f5', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-                      График анализа данных
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p>Выберите таблицы или файлы для анализа</p>
-              )}
-            </div>
+            <h3>Результаты анализа</h3>
+            {pivotResult ? (
+              <pre style={{ maxHeight: "400px", overflow: "auto" }}>
+                {JSON.stringify(pivotResult, null, 2)}
+              </pre>
+            ) : (
+              <p>Выберите таблицы и/или загрузите файлы для анализа</p>
+            )}
           </div>
         </div>
       </div>

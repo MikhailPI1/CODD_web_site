@@ -55,6 +55,8 @@ class UserResponse(BaseModel):
     middle_name: Optional[str] = None
     role: Role
     is_active: bool
+    class Config:
+        orm_mode = True
 
 
 class DocumentBase(BaseModel):

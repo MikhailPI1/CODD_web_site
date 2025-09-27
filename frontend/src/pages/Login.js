@@ -7,6 +7,8 @@ const Login = () => {
     password: '',
     rememberMe: false
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -17,19 +19,48 @@ const Login = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Проверка на админские credentials
-    if (formData.email === 'admin' && formData.password === 'admin') {
-      localStorage.setItem('isAdmin', 'true');
-      navigate('/admin/dashboard');
-      return;
+    setLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch('http://localhost:8000/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_login: formData.email,
+          password: formData.password
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        setError(errData.detail || 'Ошибка входа');
+        setLoading(false);
+        return;
+      }
+
+      const data = await response.json();
+      // Сохраняем токен
+      localStorage.setItem('access_token', data.access_token);
+      if (formData.rememberMe) {
+        localStorage.setItem('refresh_token', data.refresh_token);
+      }
+
+      // Проверка на admin
+      if (formData.email === 'admin') {
+        localStorage.setItem('isAdmin', 'true');
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/dashboard'); // обычная страница пользователя
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Сервер недоступен');
+    } finally {
+      setLoading(false);
     }
-    
-    // Обычная логика входа
-    console.log('Обычный вход:', formData);
-    alert('Форма отправлена!');
   };
 
   return (
@@ -45,7 +76,7 @@ const Login = () => {
           <div style={{maxWidth: '500px', margin: '0 auto'}}>
             <div style={{background: 'white', padding: '40px', borderRadius: '10px', boxShadow: '0 5px 15px rgba(0,0,0,0.1)'}}>
               <h2 style={{textAlign: 'center', marginBottom: '30px', color: '#2c3e50'}}>Авторизация</h2>
-              
+
               <form onSubmit={handleSubmit}>
                 <div style={{marginBottom: '20px'}}>
                   <label style={{display: 'block', marginBottom: '8px', fontWeight: '600'}}>Email или логин</label>
@@ -88,6 +119,8 @@ const Login = () => {
                   <a href="#forgot" style={{color: '#62a744', textDecoration: 'none', fontSize: '14px'}}>Забыли пароль?</a>
                 </div>
 
+                {error && <div style={{color: 'red', marginBottom: '15px'}}>{error}</div>}
+
                 <button 
                   type="submit" 
                   style={{
@@ -99,24 +132,12 @@ const Login = () => {
                     borderRadius: '6px', 
                     fontSize: '16px', 
                     fontWeight: '600',
-                    cursor: 'pointer'
+                    cursor: loading ? 'not-allowed' : 'pointer'
                   }}
+                  disabled={loading}
                 >
-                  Войти
+                  {loading ? 'Вход...' : 'Войти'}
                 </button>
-
-                <div style={{
-                  background: '#fff3cd',
-                  border: '1px solid #ffeaa7',
-                  borderRadius: '5px',
-                  padding: '15px',
-                  marginTop: '20px',
-                  fontSize: '14px'
-                }}>
-                  <p><strong>Для доступа к админ-панели:</strong></p>
-                  <p>Логин: <code style={{background: '#f8f9fa', padding: '2px 6px', borderRadius: '3px'}}>admin</code></p>
-                  <p>Пароль: <code style={{background: '#f8f9fa', padding: '2px 6px', borderRadius: '3px'}}>admin</code></p>
-                </div>
               </form>
             </div>
           </div>
