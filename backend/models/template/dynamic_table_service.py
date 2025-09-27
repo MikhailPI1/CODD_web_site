@@ -137,13 +137,10 @@ class DynamicTableService:
     def get_model_class(self, table_name: str, template: Template) -> Type[BaseDbModel]:
         """Получает класс модели для существующей таблицы"""
 
-        # Проверяем, существует ли таблица
         inspector = inspect(self.session.get_bind())
         if table_name not in inspector.get_table_names():
-            # Создаем таблицу если её нет
             return self.create_dynamic_table(table_name, template)
 
-        # Создаем класс для существующей таблицы
         attributes = {
             '__tablename__': table_name,
             'id': Column(Integer, primary_key=True, autoincrement=True),
