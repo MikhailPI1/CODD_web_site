@@ -153,7 +153,7 @@ def get_public_registries():
     """Получить список публичных таблиц данных"""
     service = StatsDBService(db.session)
 
-    registries = service.get_available_registries(user_id=None, include_private=False)
+    registries = service.get_available_registries(include_private=False)
 
     return {"registries": registries}
 
@@ -169,7 +169,7 @@ async def get_data_registries(
 
     service = StatsDBService(db.session)
 
-    registries = service.get_available_registries(user_id=current_user.id, include_private=include_private)
+    registries = service.get_available_registries(include_private=include_private)
 
     return {"registries": registries}
 
