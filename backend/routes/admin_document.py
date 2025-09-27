@@ -16,7 +16,6 @@ from backend.models.template.template_models import Template
 from backend.schemas.base import StatusResponseModel
 from backend.schemas.models import UserResponse
 from backend.settings import get_settings
-from backend.utils.analytics import compare_datasets
 from backend.utils.auth import get_current_user
 
 
