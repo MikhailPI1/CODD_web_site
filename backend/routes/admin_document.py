@@ -1,8 +1,8 @@
 import io
 import os
 import uuid
-from typing import List, Optional
 from datetime import datetime
+from typing import List, Optional
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -324,10 +324,7 @@ def export_registry_data(
 
         # Получаем все данные без лимита
         data = service.get_table_data(
-            registry_id=registry_id,
-            limit=100000,  # Большой лимит для экспорта
-            offset=0,
-            user_id=current_user.id
+            registry_id=registry_id, limit=100000, offset=0, user_id=current_user.id  # Большой лимит для экспорта
         )
 
         if format == "csv":
@@ -364,13 +361,9 @@ def compare_registries(
         service = StatsDBService(db.session)
 
         # Получаем данные из обеих таблиц
-        data1 = service.get_table_data(
-            registry_id=registry_ids[0], limit=10000, offset=0, user_id=current_user.id
-        )
+        data1 = service.get_table_data(registry_id=registry_ids[0], limit=10000, offset=0, user_id=current_user.id)
 
-        data2 = service.get_table_data(
-            registry_id=registry_ids[1], limit=10000, offset=0, user_id=current_user.id
-        )
+        data2 = service.get_table_data(registry_id=registry_ids[1], limit=10000, offset=0, user_id=current_user.id)
 
         # Преобразуем в DataFrame
         df1 = pd.DataFrame(data1["data"])
@@ -408,7 +401,7 @@ def get_registry_statistics(registry_id: int, current_user: UserResponse = Depen
             registry_id=registry_id,
             limit=10000,  # Для статистики берем больше данных
             offset=0,
-            user_id=current_user.id
+            user_id=current_user.id,
         )
 
         # Преобразуем в DataFrame для анализа
@@ -467,12 +460,7 @@ def get_data_trends(
     try:
         service = StatsDBService(db.session)
 
-        data = service.get_table_data(
-            registry_id=registry_id,
-            limit=10000,
-            offset=0,
-            user_id=current_user.id
-        )
+        data = service.get_table_data(registry_id=registry_id, limit=10000, offset=0, user_id=current_user.id)
 
         df = pd.DataFrame(data["data"])
 

@@ -1,44 +1,42 @@
 import datetime
-from sqlalchemy import inspect, Boolean, DateTime, ForeignKey, Integer, String, Text, JSON
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, inspect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.models.base import BaseDbModel
-from backend.models.template.template_models import Template
 from backend.models.db import User
+from backend.models.template.template_models import Template
 
 
 class StatsDBRegistry(BaseDbModel):
     """Реестр статистических баз данных - управляет созданием и доступом к динамическим таблицам"""
-    
+
     __tablename__ = "stats_db_registry"
-    
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    
+
     # Имя таблицы в БД (техническое)
     db_name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
-    
+
     # Ссылка на шаблон
     template_id: Mapped[int] = mapped_column(ForeignKey("templates.id"), nullable=False)
     template: Mapped["Template"] = relationship("Template", foreign_keys=[template_id])
-    
+
     # Метаданные
     display_name: Mapped[str] = mapped_column(String(200), nullable=True, comment="Читаемое название таблицы")
-    
+
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
     created_by: Mapped["User"] = relationship("User", foreign_keys=[created_by_id])
-    
+
     updated_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime, 
-        default=datetime.datetime.utcnow, 
-        onupdate=datetime.datetime.utcnow
+        DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow
     )
     updated_by_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=True)
     updated_by: Mapped["User"] = relationship("User", foreign_keys=[updated_by_id])
-    
-    
+
     # Настройки доступа
-    is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")    
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False, comment="Публичный доступ к данным")
 
     def table_exists(self, session) -> bool:
         """Проверяет существование таблицы в БД через переданную сессию"""
@@ -46,9 +44,9 @@ class StatsDBRegistry(BaseDbModel):
         inspector = inspect(engine)
         return self.db_name in inspector.get_table_names()
 
-    def get_data_model_class(self,session):
+    def get_data_model_class(self, session):
         """Возвращает динамический класс модели для работы с данными"""
         from backend.models.template.dynamic_table_service import DynamicTableService
-        
+
         service = DynamicTableService(session)
         return service.get_model_class(self.db_name, self.template)

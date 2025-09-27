@@ -1,9 +1,15 @@
 from datetime import datetime
+from enum import Enum
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, validator
 
 from backend.models.db import AdminFileType, FileType, Role
+
+
+class PostStatus(str, Enum):
+    DRAFT = "draft"
+    PUBLISHED = "published"
 
 
 class UserBase(BaseModel):
@@ -85,31 +91,6 @@ class AdminDocumentResponse(DocumentResponse):
     file_type: AdminFileType
 
 
-class SectionBase(BaseModel):
-    name: str
-    section_type: Optional[str]
-
-
-class SectionResponse(SectionBase):
-    id: int
-
-
-class PostBase(BaseModel):
-    name: str
-    section_id: Optional[int] = None
-    contents: Dict[str, Any]
-
-
-class PostCreate(PostBase):
-    uploaded_by_id: int
-
-
-class PostResponse(PostBase):
-    id: int
-    uploaded_by_id: int
-    uploaded_at: Optional[datetime]
-
-
 class Token(BaseModel):
     access_token: str
     refresh_token: str
@@ -124,3 +105,43 @@ class FileResponse(BaseModel):
     path: str
     filename: str
     media_type: str
+
+
+class PostCreate(BaseModel):
+    name: str
+    section_id: Optional[int] = None
+    contents: Dict[str, Any]
+    status: PostStatus = PostStatus.DRAFT
+    created_at: datetime
+
+
+class PostUpdate(BaseModel):
+    name: Optional[str] = None
+    section_id: Optional[int] = None
+    contents: Optional[Dict[str, Any]] = None
+    status: Optional[PostStatus] = None
+    created_at: datetime
+
+
+class PostResponse(BaseModel):
+    id: int
+    name: str
+    section_id: Optional[int] = None
+    uploaded_by_id: int
+    contents: Optional[Dict[str, Any]] = None
+    created_at: datetime
+
+
+class ListPostResponse(BaseModel):
+    posts: List[PostResponse]
+
+
+class SectionResponse(BaseModel):
+    id: int
+    name: str
+    section_type: Optional[str] = None
+    created_at: datetime
+
+
+class ListSectionResponse(BaseModel):
+    sections: List[SectionResponse]

@@ -1,7 +1,7 @@
 from typing import Optional, Tuple, Type
 
 import pandas as pd
-from sqlalchemy import Column, Date, DateTime, Float, Integer, String, Text, inspect, MetaData, Table
+from sqlalchemy import Column, Date, DateTime, Float, Integer, MetaData, String, Table, Text, inspect
 from sqlalchemy.orm import Session
 
 from backend.models.base import BaseDbModel
@@ -214,11 +214,11 @@ class DynamicTableService:
             inspector = inspect(self.session.get_bind())
             if table_name not in inspector.get_table_names():
                 return True
-        
+
             metadata = MetaData()
-        
+
             table = Table(table_name, metadata, autoload_with=self.session.get_bind())
-        
+
             table.drop(self.session.get_bind())
             self.session.commit()
             return True

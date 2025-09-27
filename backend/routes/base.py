@@ -7,6 +7,8 @@ from backend import __version__
 from backend.routes.admin_document import admin_document
 from backend.routes.auth import auth
 from backend.routes.document import document
+from backend.routes.posts import posts
+from backend.routes.section import sections
 from backend.settings import Settings, get_settings
 
 
@@ -38,6 +40,8 @@ app.add_middleware(
 app.include_router(auth)
 app.include_router(document)
 app.include_router(admin_document)
+app.include_router(sections)
+app.include_router(posts)
 
 if __version__ != 'dev':
     app.add_middleware(LoggerMiddleware, service_id=settings.SERVICE_ID)

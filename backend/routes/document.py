@@ -1,6 +1,5 @@
 import datetime
 import os
-import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -58,7 +57,7 @@ async def upload_document(
 
     if not file.filename or not validate_file_type(file.filename, current_user.role.value):
         allowed_types = get_allowed_file_types(current_user.role.value)
-        raise ErrorTypeFormat(file.filename)
+        raise ErrorTypeFormat(file.filename, allowed_types)
 
     contents = await file.read()
     if len(contents) > settings.MAX_FILE_SIZE:
@@ -73,8 +72,6 @@ async def upload_document(
         f.write(contents)
 
     try:
-        file_type = get_file_type(file.filename)
-
         document = Document.create(
             session=db.session,
             original_filename=file.filename,

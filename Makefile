@@ -23,15 +23,9 @@ venv:
 	python3.11 -m venv venv
 
 format:
-	autoflake -r --in-place --remove-all-unused-imports ./admin_panel
-	isort ./admin_panel
-	black ./admin_panel
 	autoflake -r --in-place --remove-all-unused-imports ./backend
 	isort ./backend
 	black ./backend
-	autoflake -r --in-place --remove-all-unused-imports ./tests
-	isort ./tests
-	black ./tests
 	autoflake -r --in-place --remove-all-unused-imports ./migrations
 	isort ./migrations
 	black ./migrations

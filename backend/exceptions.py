@@ -62,10 +62,10 @@ class UpdateError(ApiError):
 
 
 class ErrorTypeFormat(ApiError):
-    def __init__(self, type: str):
+    def __init__(self, type: str, allowed: str):
         super().__init__(
-            f"The {type=} format is not supported.{', '.join(setting.ALLOWED_EDITOR_FILE_TYPES)}",
-            f"Формат {type=} не поддерживается. {', '.join(setting.ALLOWED_EDITOR_FILE_TYPES)}",
+            f"The {type=} format is not supported.{allowed}",
+            f"Формат {type=} не поддерживается. {allowed}",
         )
 
 

@@ -8,7 +8,8 @@ from backend.utils.auth import (
     authenticate_user,
     create_access_token,
     create_refresh_token,
-    get_current_admin_user,
+    decode_token,
+    get_current_user,
     get_password_hash,
 )
 
@@ -17,7 +18,11 @@ auth = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 @auth.post("/register", response_model=UserResponse)
-async def register(user_data: UserCreate, current_admin: User = Depends(get_current_admin_user)) -> UserResponse:
+async def register(user_data: UserCreate, current_user: User = Depends(get_current_user)) -> UserResponse:
+
+    if current_user.role.value != "admin":
+        raise HTTPException(status_code=403, detail="Доступ запрещен. Требуются права администратора")
+
     existing_user = db.session.query(User).filter(User.user_login == user_data.user_login).first()
 
     if existing_user:
@@ -66,7 +71,6 @@ async def login(user_data: UserLogin):
 @auth.post("/refresh", response_model=Token)
 async def refresh_token(refresh_token: str):
     """Обновление access токена с помощью refresh токена"""
-    from backend.utils.auth import decode_token
 
     payload = decode_token(refresh_token)
     if not payload or payload.get("type") != "refresh":
@@ -89,19 +93,13 @@ async def refresh_token(refresh_token: str):
     }
 
 
-# @auth.post("/logout")
-# def logout():
-#     """Выход пользователя (для JWT обычно клиентская сторона удаляет токен)"""
-#     return {"message": "Успешный выход из системы"}
+@auth.post("/logout")
+async def logout():
+    """Выход пользователя (для JWT обычно клиентская сторона удаляет токен)"""
+    return {"message": "Успешный выход из системы"}
 
-# @auth.get("/me", response_model=UserResponse)
-# def get_current_user_info(current_user: User = Depends(get_current_user)):
-#     """Получить информацию о текущем пользователе"""
-#     return UserResponse.model_validate(
-#         id=current_user.id,
-#         username=current_user.user_login,
-#         full_name=f"{current_user.first_name} {current_user.last_name}".strip(),
-#         role=current_user.role,
-#         is_active=current_user.is_active,
-#         created_at=datetime.datetime.now()  # или created_at из модели
-#     )
+
+@auth.get("/me", response_model=UserResponse)
+async def get_current_user_info(current_user: User = Depends(get_current_user)):
+    """Получить информацию о текущем пользователе"""
+    return UserResponse.model_validate(User)

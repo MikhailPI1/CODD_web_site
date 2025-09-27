@@ -82,6 +82,7 @@ class Sections(BaseDbModel):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     section_type: Mapped[str] = mapped_column(String(50), nullable=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
 
     posts: Mapped[List[Posts]] = relationship("Posts", back_populates="section")
 
@@ -94,6 +95,7 @@ class Posts(BaseDbModel):
     section_id: Mapped[int] = mapped_column(ForeignKey('sections.id'), nullable=True)
     contents: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict)
     uploaded_by_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
 
     uploaded_by: Mapped[User] = relationship("User", back_populates="posts")
     section: Mapped[Sections] = relationship("Sections", back_populates="posts")

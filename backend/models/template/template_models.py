@@ -12,7 +12,7 @@ class Template(BaseDbModel):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     template_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=True)
-    
+
     # Схема полей с типами данных: {"field_name": "field_type", ...}
     fields_db: Mapped[dict] = mapped_column(JSON, nullable=False, comment="Схема полей для БД")
 

@@ -67,7 +67,7 @@ class StatsDBService:
             template_id=template.id,
             display_name=custom_display_name,
             created_by_id=created_by_id,
-            is_public=is_public
+            is_public=is_public,
         )
         self.session.commit()
 
@@ -75,9 +75,7 @@ class StatsDBService:
         model_class = self.dynamic_service.create_dynamic_table(table_name, template)
 
         # 6. Загружаем данные
-        inserted_count = self.dynamic_service.load_data_to_table(
-            file_path, model_class, template
-        )
+        inserted_count = self.dynamic_service.load_data_to_table(file_path, model_class, template)
 
         self.session.commit()
 
@@ -100,7 +98,7 @@ class StatsDBService:
         # Обновляем реестр
         registry.updated_by_id = updated_by_id
         registry.updated_at = datetime.utcnow()
-        
+
         return inserted_count
 
     def get_table_data(self, registry_id: int, user_id: int, limit: int = 1000, offset: int = 0) -> dict:
@@ -144,7 +142,7 @@ class StatsDBService:
             registry = StatsDBRegistry.get(registry_id, session=self.session)
             if not registry:
                 raise ValueError(f"Реестр с ID {registry_id} не найден")
-        
+
             user = User.get(user_id, session=self.session)
             if not user or user.role.value != "admin":
                 raise PermissionError("Нет прав для удаления этих данных")
@@ -163,14 +161,12 @@ class StatsDBService:
         except Exception as e:
             self.session.rollback()
             raise
-    
-    
 
     def get_available_registries(self, user_id: int | None, include_private: bool = False) -> list:
         """Получает список доступных таблиц данных"""
-        
+
         query = StatsDBRegistry.query(session=self.session)
-        
+
         if not include_private:
             if user_id:
                 # Показываем публичные + свои
