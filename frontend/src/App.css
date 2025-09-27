@@ -44,6 +44,7 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 10px 0; /* Уменьшили отступы */
+  gap: 20px;
 }
 
 .logo {
@@ -51,19 +52,23 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  text-decoration: none !important;
+  flex-shrink: 0; /* Запрещаем сжатие */
 }
 
 .logo-icon {
-  width: 66px; /* Уменьшили с 50px */
-  height: 66px; /* Уменьшили с 50px */
-  background-color: var(--primary-color);
-  border-radius: 50%;
+  width: 65px; /* Фиксированная ширина */
+  height: 65px; /* Фиксированная высота - ДОЛЖНА БЫТЬ РАВНА ШИРИНЕ */
+  background-color: #62a744;
+  border-radius: 50%; /* Это сделает круг */
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-weight: bold;
-  font-size: 18px; /* Уменьшили шрифт */
+  font-size: 15px;
+  flex-shrink: 0; /* Запрещаем сжатие иконки */
+  min-width: 50px; /* Минимальная ширина */
 }
 
 .logo-text {
@@ -853,4 +858,25 @@ body {
     align-items: flex-start;
     gap: 15px;
   }
+}
+
+/* Стили для подсказки админ-доступа */
+.admin-hint {
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  border-radius: 5px;
+  padding: 15px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.admin-hint code {
+  background: #f8f9fa;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: monospace;
+}
+
+.admin-hint strong {
+  color: #e17055;
 }

@@ -3,9 +3,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import Loading from './components/Loading';
-import { AuthProvider } from './contexts/AuthContext';
-import ProtectedRoute from './components/ProtectedRoute';
 import './App.css';
+import './admin/styles/admin.css';
 
 // Ленивая загрузка страниц для оптимизации
 const Home = lazy(() => import('./pages/Home'));
@@ -18,13 +17,19 @@ const Vacancies = lazy(() => import('./pages/Vacancies'));
 const Contacts = lazy(() => import('./pages/Contacts'));
 const Services = lazy(() => import('./pages/Services'));
 const Login = lazy(() => import('./pages/Login'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
+const AdminDashboard = lazy(() => import('./admin/pages/adminDashboard'));
+const Statistics = lazy(() => import('./admin/pages/Statistics'));
+const ContentEditor = lazy(() => import('./admin/pages/contentEditor'));
+const Analytics = lazy(() => import('./admin/pages/Analytics'));
+const ProtectedRoute = lazy(() => import('./admin/components/protectedRoute'));
+const Files = lazy(() => import('./admin/pages/Files'));
 
 function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
 
+  // Имитация поисковых подсказок
   const searchSuggestions = [
     'Дорожное движение',
     'Светофоры',
@@ -47,38 +52,62 @@ function App() {
   }, [searchQuery]);
 
   return (
-    <AuthProvider> {/* ОБЕРНУТЬ В AuthProvider */}
-      <Router>
-        <div className="App">
-          <Header 
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            searchResults={searchResults}
-            showSuggestions={showSuggestions}
-            setShowSuggestions={setShowSuggestions}
-          />
-          <main className="main-content">
-            <Suspense fallback={<Loading />}>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/team" element={<Team />} />
-                <Route path="/projects" element={<Projects />} />
-                <Route path="/news" element={<News />} />
-                <Route path="/documents" element={<Documents />} />
-                <Route path="/vacancies" element={<Vacancies />} />
-                <Route path="/contacts" element={<Contacts />} />
-                <Route path="/services" element={<Services />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute> } 
-                />
-              </Routes>
-            </Suspense>
-          </main>
-          <Footer />
-        </div>
-      </Router>
-    </AuthProvider>
+    <Router>
+      <div className="App">
+        <Header 
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          searchResults={searchResults}
+          showSuggestions={showSuggestions}
+          setShowSuggestions={setShowSuggestions}
+        />
+        <main className="main-content">
+          <Suspense fallback={<Loading />}>
+            <Routes>
+  {/* Основные маршруты сайта */}
+  <Route path="/" element={<Home />} />
+  <Route path="/about" element={<About />} />
+  <Route path="/team" element={<Team />} />
+  <Route path="/projects" element={<Projects />} />
+  <Route path="/news" element={<News />} />
+  <Route path="/documents" element={<Documents />} />
+  <Route path="/vacancies" element={<Vacancies />} />
+  <Route path="/contacts" element={<Contacts />} />
+  <Route path="/services" element={<Services />} />
+  <Route path="/login" element={<Login />} /> {/* Обычная страница входа */}
+  
+  {/* Маршруты админ-панели */}
+  <Route path="/admin/dashboard" element={
+    <ProtectedRoute>
+      <AdminDashboard />
+    </ProtectedRoute>
+  } />
+  <Route path="/admin/statistics" element={
+    <ProtectedRoute>
+      <Statistics />
+    </ProtectedRoute>
+  } />
+  <Route path="/admin/editor" element={
+    <ProtectedRoute>
+      <ContentEditor />
+    </ProtectedRoute>
+  } />
+  <Route path="/admin/analytics" element={
+    <ProtectedRoute>
+      <Analytics />
+    </ProtectedRoute>
+  } />
+  <Route path="/admin/files" element={
+  <ProtectedRoute>
+    <Files />
+  </ProtectedRoute>
+  } />
+</Routes>
+          </Suspense>
+        </main>
+        <Footer />
+      </div>
+    </Router>
   );
 }
 
