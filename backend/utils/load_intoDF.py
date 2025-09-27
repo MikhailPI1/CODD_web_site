@@ -10,7 +10,7 @@ def load_from_csv(file_path: str) -> pd.DataFrame:
 def load_from_excel(file_path: str) -> pd.DataFrame:
     return pd.read_excel(file_path)
 
-
+# это не работает
 def load_from_db(query: str, conn_string: str) -> pd.DataFrame:
     engine = create_engine(conn_string)
     with engine.connect() as conn:

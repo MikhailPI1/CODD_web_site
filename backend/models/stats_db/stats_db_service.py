@@ -106,9 +106,7 @@ class StatsDBService:
 
         registry = StatsDBRegistry.get(registry_id, session=self.session)
 
-        # Проверяем права доступа
         if not registry.is_public:
-            # Можно добавить проверку на админа
             user = User.get(user_id, session=self.session)
             if user.role.value != "admin":
                 raise PermissionError("No access to this data")
@@ -129,7 +127,6 @@ class StatsDBService:
         return {
             "registry_id": registry_id,
             "display_name": registry.display_name,
-            "returned_records": len(data),
             "offset": offset,
             "limit": limit,
             "fields": registry.template.fields_natural,
@@ -162,17 +159,12 @@ class StatsDBService:
             self.session.rollback()
             raise
 
-    def get_available_registries(self, user_id: int | None, include_private: bool = False) -> list:
+    def get_available_registries(self, include_private: bool = False) -> list:
         """Получает список доступных таблиц данных"""
 
         query = StatsDBRegistry.query(session=self.session)
 
         if not include_private:
-            if user_id:
-                # Показываем публичные + свои
-                query = query.filter((StatsDBRegistry.is_public == True) | (StatsDBRegistry.created_by_id == user_id))
-            else:
-                # Только публичные
                 query = query.filter(StatsDBRegistry.is_public == True)
 
         registries = query.all()
