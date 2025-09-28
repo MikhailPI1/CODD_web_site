@@ -65,6 +65,7 @@ async def login(user_data: UserLogin):
         "access_token": access_token,
         "refresh_token": refresh_token,  # добавляем refresh токен
         "token_type": "bearer",
+        "role": user.role
     }
 
 
