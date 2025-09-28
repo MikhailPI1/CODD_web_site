@@ -1,0 +1,7 @@
+{
+    mikhail_pivovarov1@mail.ru
+}
+
+:80 {
+    reverse_proxy http://app:80
+}

@@ -1,0 +1,45 @@
+version: "3"
+
+services:
+
+  webproxy:
+    image: caddy:2.6.4
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - 80:80
+      - 443:443
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+      dockerfile: ./cicd/Dockerfile
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - DB_DSN=postgresql://postgres:${DB_PASSWORD}@database:5432/app_db
+      - SERVICE_ID=${SERVICE_ID:-1}
+    depends_on:
+      - database
+    restart: unless-stopped
+
+  database:
+    image: postgres:15
+    ports:
+      - 5432:5432
+    environment:
+      - POSTGRES_DB=app_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
